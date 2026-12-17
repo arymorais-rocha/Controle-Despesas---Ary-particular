@@ -84,6 +84,7 @@ tbody tr:last-child td{border-bottom:none;}
 tbody tr:hover{background:#FAFBF9;}
 .fornecedor{font-weight:500;}
 .plano-tag{display:inline-block;font-size:10.5px;padding:2px 8px;border-radius:20px;color:#fff;margin-top:4px;}
+.parc-tag{display:inline-block;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:20px;margin:4px 0 0 6px;background:#F1ECF7;color:#6B4A8F;}
 .fixa-tag{display:inline-block;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:20px;margin:4px 0 0 6px;background:#EEF3FD;color:var(--blue);}
 .valor-cell{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap;}
 .date-cell{font-variant-numeric:tabular-nums;color:var(--ink-soft);white-space:nowrap;}
@@ -232,7 +233,7 @@ table.rel tr.total td{font-weight:700;background:#F8FAF8;border-bottom:none;}
 .m-nome{flex:1;font-weight:600;font-size:14.5px;line-height:1.3;word-break:break-word;}
 .m-valor{font-weight:700;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums;}
 .m-meio{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:7px 0 0 27px;}
-.m-meio .plano-tag,.m-meio .fixa-tag{margin:0;}
+.m-meio .plano-tag,.m-meio .fixa-tag,.m-meio .parc-tag{margin:0;}
 .m-meio .badge{margin-left:auto;}
 .m-rodape{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin:6px 0 0 27px;}
 .m-datas{font-size:12.5px;color:var(--ink-soft);font-variant-numeric:tabular-nums;line-height:1.45;padding-bottom:2px;}
@@ -543,9 +544,33 @@ function dadosRelatorio(mes){
   };
 }
 
+// Compras parceladas: na lista e nos totais do topo aparece só a próxima parcela
+// em aberto de cada compra; as seguintes ficam ocultas. (Filtrando por mês ou
+// por período, todas as parcelas daquele intervalo aparecem normalmente.)
+function infoParcelas(){
+  const grupos = new Map();
+  state.contas.forEach(c=>{
+    const m = String(c.fornecedor||'').match(/^(.*)\((\d+)\/(\d+)\)\s*$/);
+    if(!m || c.pagamento) return;
+    const chave = normalizeStr(m[1]) + '|' + m[3] + '|' + c.plano;
+    if(!grupos.has(chave)) grupos.set(chave, []);
+    grupos.get(chave).push(c);
+  });
+  const ocultas = new Set(), restantes = new Map();
+  grupos.forEach(cs=>{
+    cs.sort((a,b)=>String(a.vencimento||'').localeCompare(String(b.vencimento||'')));
+    cs.slice(1).forEach(c=>ocultas.add(c.id));
+    restantes.set(cs[0].id, cs.length - 1);
+  });
+  return { ocultas, restantes };
+}
+const filtroDeDataAtivo = () => !!(state.filterMes || state.filterDe || state.filterAte);
+
 function getFiltered(){
+  const { ocultas } = filtroDeDataAtivo() ? { ocultas:new Set() } : infoParcelas();
   const busca = normalizeStr(state.filterBusca);
   return state.contas.filter(c=>{
+    if(ocultas.has(c.id)) return false;
     if(state.filterPlano!=='todos' && c.plano!==state.filterPlano) return false;
     if(busca && ![c.fornecedor, c.comentario, c.obsPagamento].some(t=>normalizeStr(t).includes(busca))) return false;
     const dateVal = c[state.filterDateField];
@@ -625,7 +650,10 @@ function render(){
   const scrollModal = activeOv ? activeOv.scrollTop : (document.querySelector('#app .modal-overlay')||{}).scrollTop;
 
   const all = state.contas;
-  const contasDoPlano = state.filterPlano==='todos' ? all : all.filter(c=>c.plano===state.filterPlano);
+  const parc = infoParcelas();
+  const visiveis = all.filter(c=>!parc.ocultas.has(c.id));
+  const contasDoPlano = state.filterPlano==='todos' ? visiveis : visiveis.filter(c=>c.plano===state.filterPlano);
+  const tagParcelas = c => (!filtroDeDataAtivo() && parc.restantes.get(c.id)) ? `<span class="parc-tag">+${parc.restantes.get(c.id)} parcela${parc.restantes.get(c.id)===1?'':'s'} depois desta</span>` : '';
   const somaSit = sit => contasDoPlano.filter(c=>getSituacao(c)===sit).reduce((s,c)=>s+(Number(c.valor)||0),0);
   const totalSelecionadas = getSelectedRows().reduce((s,c)=>s+(Number(c.valor)||0),0);
   const sufixoPlano = state.filterPlano!=='todos' ? ' · '+escapeHtml(planoInfo(state.filterPlano).label.toUpperCase()) : '';
@@ -733,7 +761,7 @@ function render(){
             <div class="m-valor">${fmtMoney(c.valor)}</div>
           </div>
           <div class="m-meio">
-            <span class="plano-tag" style="background:${escapeAttr(plano.color)}">${escapeHtml(plano.label)}</span>${c.fixa ? '<span class="fixa-tag">📌 Fixa</span>' : ''}
+            <span class="plano-tag" style="background:${escapeAttr(plano.color)}">${escapeHtml(plano.label)}</span>${c.fixa ? '<span class="fixa-tag">📌 Fixa</span>' : ''}${tagParcelas(c)}
             <span class="badge ${sit}">${SITUACAO_LABEL[sit].toUpperCase()}</span>
           </div>
           ${c.comentario ? `<div class="m-obs">💬 ${escapeHtml(c.comentario)}</div>` : ''}
@@ -772,7 +800,7 @@ function render(){
               return `
               <tr>
                 <td><input type="checkbox" class="row-check" data-id="${escapeAttr(c.id)}" ${state.selected.has(c.id)?'checked':''}></td>
-                <td class="fornecedor">${escapeHtml(c.fornecedor)}<br><span class="plano-tag" style="background:${escapeAttr(plano.color)}">${escapeHtml(plano.label)}</span>${c.fixa ? '<span class="fixa-tag">📌 Fixa</span>' : ''}${c.comentario ? `<div class="comentario-line" title="${escapeAttr(c.comentario)}">💬 ${escapeHtml(c.comentario)}</div>` : ''}</td>
+                <td class="fornecedor">${escapeHtml(c.fornecedor)}<br><span class="plano-tag" style="background:${escapeAttr(plano.color)}">${escapeHtml(plano.label)}</span>${c.fixa ? '<span class="fixa-tag">📌 Fixa</span>' : ''}${tagParcelas(c)}${c.comentario ? `<div class="comentario-line" title="${escapeAttr(c.comentario)}">💬 ${escapeHtml(c.comentario)}</div>` : ''}</td>
                 <td class="valor-cell">${fmtMoney(c.valor)}</td>
                 <td class="date-cell">${fmtDate(c.vencimento)}</td>
                 <td class="date-cell">${fmtDate(c.pagamento)}${c.pagamento && c.obsPagamento ? `<div class="obs-pag-line" title="${escapeAttr(c.obsPagamento)}">📝 ${escapeHtml(c.obsPagamento)}</div>` : ''}</td>
@@ -790,7 +818,7 @@ function render(){
     </div>
 
     <div class="footer-note">
-      <span>${all.length} despesa${all.length===1?'':'s'} no total · ${filtered.length} exibida${filtered.length===1?'':'s'} com os filtros atuais</span>
+      <span>${all.length} despesa${all.length===1?'':'s'} no total · ${filtered.length} exibida${filtered.length===1?'':'s'} com os filtros atuais${!filtroDeDataAtivo() && parc.ocultas.size ? ` · ${parc.ocultas.size} parcela${parc.ocultas.size===1?'':'s'} futura${parc.ocultas.size===1?'':'s'} oculta${parc.ocultas.size===1?'':'s'} (filtre por mês para ver)` : ''}</span>
     </div>
     ${state.error ? `<div class="erro">${state.error} <span id="retry">Tentar novamente</span></div>` : ''}
 
