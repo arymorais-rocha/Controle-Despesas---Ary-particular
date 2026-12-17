@@ -191,9 +191,66 @@ table.rel tr.total td{font-weight:700;background:#F8FAF8;border-bottom:none;}
 .setup h2{font-family:'Zilla Slab',serif;margin:0 0 10px;}
 .setup code{background:#F1F4F1;padding:1px 6px;border-radius:4px;}
 
+/* ---- lista em cartões (só no celular) ---- */
+.lista-mobile,.btn-nova-m,.f-mais{display:none;}
+.m-card{background:#fff;border:1px solid var(--rule);border-left:4px solid var(--blue);border-radius:8px;padding:11px 12px 9px;margin-bottom:9px;}
+.m-card.vencida{border-left-color:var(--red);}
+.m-card.vence-hoje{border-left-color:var(--amber);}
+.m-card.paga{border-left-color:var(--green);opacity:.85;}
+.m-card.sel{background:#EEF3FD;border-color:#B9CCF6;}
+.m-top{display:flex;align-items:flex-start;gap:9px;}
+.m-top input{width:18px;height:18px;margin:1px 0 0;flex-shrink:0;accent-color:var(--blue);}
+.m-nome{flex:1;font-weight:600;font-size:14.5px;line-height:1.3;word-break:break-word;}
+.m-valor{font-weight:700;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.m-meio{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:7px 0 0 27px;}
+.m-meio .plano-tag,.m-meio .fixa-tag{margin:0;}
+.m-meio .badge{margin-left:auto;}
+.m-rodape{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin:6px 0 0 27px;}
+.m-datas{font-size:12.5px;color:var(--ink-soft);font-variant-numeric:tabular-nums;line-height:1.45;padding-bottom:2px;}
+.m-obs{font-size:12px;color:var(--ink-soft);margin:4px 0 0 27px;line-height:1.35;word-break:break-word;}
+.m-acoes{display:flex;gap:7px;flex-shrink:0;}
+.m-acoes .icon-btn{width:34px;height:34px;font-size:15px;}
+.m-selall{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-soft);padding:2px 4px 10px;}
+.m-selall input{width:17px;height:17px;accent-color:var(--blue);}
+.m-vazio{text-align:center;padding:40px 16px;color:var(--ink-soft);background:#fff;border-radius:8px;border:1px solid var(--rule);font-size:13px;}
+.m-vazio b{display:block;font-family:'Zilla Slab',serif;font-size:16px;color:var(--ink);margin-bottom:6px;}
+
 @media (max-width:760px){
-  .cards,.rel-cards{grid-template-columns:repeat(2,1fr);}
-  table{font-size:12.5px;}
+  .tablewrap{display:none;}
+  .lista-mobile{display:block;margin:14px 12px 0;}
+  .topbar{padding:14px 14px 12px;padding-top:max(14px, env(safe-area-inset-top));gap:10px;}
+  .topbar h1{font-size:21px;}
+  .btn-nova-m{display:inline-block;padding:10px 16px;font-size:14px;}
+  #btn-nova{display:none;}
+  .topbar .actions{width:100%;flex-wrap:nowrap;overflow-x:auto;gap:7px;padding-bottom:2px;scrollbar-width:none;}
+  .topbar .actions::-webkit-scrollbar{display:none;}
+  .topbar .actions .btn{flex-shrink:0;padding:8px 12px;font-size:12.5px;}
+  .dropdown-wrap{position:static;}
+  .export-menu{right:12px;left:12px;top:auto;margin-top:6px;}
+  .alerta-fixas{margin:12px 12px 0;}
+  .cards{grid-template-columns:repeat(2,1fr);gap:8px;padding:12px 12px 0;}
+  .card{padding:10px 12px;}
+  .card .label{font-size:10px;margin-bottom:3px;letter-spacing:.2px;}
+  .card .value{font-size:18px;}
+  .rel-cards{grid-template-columns:repeat(2,1fr);}
+  .filterbar{margin:12px 12px 0;padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .filterbar select,.filterbar input{width:100%;min-width:0;font-size:14px;}
+  .filterbar #f-plano,.filterbar #f-busca{grid-column:1 / -1;}
+  .filterbar .clear{justify-self:end;padding:2px 0;}
+  .filterbar .f-mais{display:block;justify-self:start;grid-column:1;grid-row:3;}
+  .filterbar #f-clear{grid-column:2;grid-row:3;}
+  .filterbar:not(.datas-abertas) #f-datefield,.filterbar:not(.datas-abertas) #f-mes,.filterbar:not(.datas-abertas) #f-de,.filterbar:not(.datas-abertas) #f-ate{display:none;}
+  .filterbar.datas-abertas .f-mais,.filterbar.datas-abertas #f-clear{grid-row:auto;}
+  .statusbar{margin:10px 12px 0;}
+  .status-chips{gap:7px 12px;}
+  .status-chips label{background:#fff;border:1px solid var(--rule);border-radius:20px;padding:6px 11px;}
+  .status-chips label:has(input:checked){border-color:var(--blue);background:#EEF3FD;color:var(--ink);}
+  .right-actions{width:100%;}
+  .right-actions .btn{flex:1;padding:10px 8px;}
+  .footer-note{margin:12px 12px 0;}
+  .erro{margin:10px 12px 0;}
+  .modal-overlay{padding:16px 10px;}
+  .modal{padding:18px 16px;}
 }
 </style>
 </head>
@@ -216,6 +273,9 @@ const FIXAS_DIAS_ALERTA = 3;
 const FIXAS_MESES_A_FRENTE = 12;
 // ==========================
 
+// Situações marcadas ao abrir o app (e ao clicar em Limpar). "Pagas" começa desmarcado.
+const FILTRO_SITUACAO_PADRAO = ['em-aberto','vencida','vence-hoje'];
+
 const configurado = () => /^https:\/\/script\.google\.com\//.test(APPS_SCRIPT_URL);
 
 let state = {
@@ -231,7 +291,8 @@ let state = {
   filterDe: '',
   filterAte: '',
   filterDateField: 'vencimento',
-  filterSituacao: new Set(['em-aberto','vencida','paga','vence-hoje']),
+  filtrosDataMobile: false,
+  filterSituacao: new Set(FILTRO_SITUACAO_PADRAO),
   modalOpen: false,
   modalTipo: 'conta-a-pagar',
   editId: null,
@@ -550,6 +611,7 @@ function render(){
         <h1>Minhas Despesas</h1>
         <div class="sub"><span class="sync-dot" style="background:${statusCor};"></span>${statusTxt}</div>
       </div>
+      <button class="btn btn-primary btn-nova-m" id="btn-nova-m">+ Nova</button>
       <div class="actions">
         <button class="btn btn-ghost" id="btn-fixas">📌 Despesas fixas${alertasFixas.length ? ` (${alertasFixas.length})` : ''}</button>
         <button class="btn btn-ghost" id="btn-rel">📊 Relatório do mês</button>
@@ -592,7 +654,7 @@ function render(){
       <div class="card"><div class="label">TOTAL SELECIONADAS</div><div class="value">${fmtMoney(totalSelecionadas)}</div></div>
     </div>
 
-    <div class="filterbar">
+    <div class="filterbar ${state.filtrosDataMobile || state.filterMes || state.filterDe || state.filterAte ? 'datas-abertas' : ''}">
       <select id="f-plano">
         <option value="todos">Todos os planos de contas</option>
         ${state.planos.map(p=>`<option value="${escapeAttr(p.id)}" ${state.filterPlano===p.id?'selected':''}>${escapeHtml(p.label)}</option>`).join('')}
@@ -606,6 +668,7 @@ function render(){
       <input type="date" id="f-de" value="${state.filterDe}" title="De">
       <input type="date" id="f-ate" value="${state.filterAte}" title="Até">
       <button class="clear" id="f-clear">✕ Limpar</button>
+      <button class="clear f-mais" id="f-mais">${state.filtrosDataMobile ? 'Menos filtros ▴' : 'Filtrar por data ▾'}</button>
     </div>
 
     <div class="statusbar">
@@ -620,6 +683,38 @@ function render(){
         <button class="btn btn-outline" id="btn-fixar" ${hasSelection?'':'disabled'}>${hasSelection && getSelectedRows().every(c=>c.fixa) ? '📌 Desmarcar como fixas' : '📌 Marcar como fixas'}</button>
         <button class="btn btn-green" id="btn-pagar" ${hasSelection?'':'disabled'}>✓ Pagar selecionadas</button>
       </div>
+    </div>
+
+    <div class="lista-mobile">
+      ${state.loading ? `<div class="m-vazio">Carregando…</div>` :
+        filtered.length===0 ? `<div class="m-vazio"><b>Nenhuma despesa encontrada</b>Ajuste os filtros ou lance uma nova despesa.</div>` : `
+        <label class="m-selall"><input type="checkbox" id="check-all-m" ${filtered.every(c=>state.selected.has(c.id)) ? 'checked' : ''}> Selecionar todas (${filtered.length})</label>
+        ${filtered.map(c=>{
+          const sit = getSituacao(c);
+          const plano = planoInfo(c.plano);
+          return `
+        <div class="m-card ${sit} ${state.selected.has(c.id)?'sel':''}">
+          <div class="m-top">
+            <input type="checkbox" class="row-check" data-id="${escapeAttr(c.id)}" ${state.selected.has(c.id)?'checked':''} aria-label="Selecionar">
+            <div class="m-nome">${escapeHtml(c.fornecedor)}</div>
+            <div class="m-valor">${fmtMoney(c.valor)}</div>
+          </div>
+          <div class="m-meio">
+            <span class="plano-tag" style="background:${escapeAttr(plano.color)}">${escapeHtml(plano.label)}</span>${c.fixa ? '<span class="fixa-tag">📌 Fixa</span>' : ''}
+            <span class="badge ${sit}">${SITUACAO_LABEL[sit].toUpperCase()}</span>
+          </div>
+          ${c.comentario ? `<div class="m-obs">💬 ${escapeHtml(c.comentario)}</div>` : ''}
+          ${c.pagamento && c.obsPagamento ? `<div class="m-obs">📝 ${escapeHtml(c.obsPagamento)}</div>` : ''}
+          <div class="m-rodape">
+          <div class="m-datas">Vence ${fmtDate(c.vencimento)}${c.pagamento ? `<br>Pago ${fmtDate(c.pagamento)}` : ''}</div>
+          <div class="m-acoes">
+            <button class="icon-btn" data-view-anexo="${escapeAttr(c.id)}" title="${c.anexo?'Ver anexo':'Sem anexo'}" ${c.anexo?'':'disabled'}>📎</button>
+            <button class="icon-btn" data-edit="${escapeAttr(c.id)}" title="Editar">✎</button>
+            <button class="icon-btn danger" data-del="${escapeAttr(c.id)}" title="Excluir">🗑</button>
+          </div>
+          </div>
+        </div>`;
+        }).join('')}`}
     </div>
 
     <div class="tablewrap">
@@ -959,6 +1054,7 @@ function bindEvents(){
   on('#btn-fixas', 'click', ()=>{ state.fixasModalOpen = true; state.fixasMes = ''; state.exportOpen = false; render(); });
   on('#btn-rel', 'click', ()=>{ state.relModalOpen = true; state.relMes = ''; state.exportOpen = false; render(); });
   on('#btn-planos', 'click', ()=>{ state.planosModalOpen = true; state.exportOpen = false; render(); });
+  on('#btn-nova-m', 'click', ()=>{ state.prefill = null; state.modalOpen = true; state.modalTipo = 'conta-a-pagar'; state.editId = null; state.exportOpen = false; render(); });
   on('#btn-nova', 'click', ()=>{ state.prefill = null; state.modalOpen = true; state.modalTipo = 'conta-a-pagar'; state.editId = null; state.exportOpen = false; render(); });
 
   onAll('[data-fixa-lancar]', 'click', b=>lancarFixa(b.dataset.fixaLancar, b.dataset.mes));
@@ -1023,9 +1119,10 @@ function bindEvents(){
   on('#f-mes', 'change', e=>{ state.filterMes = e.target.value; render(); });
   on('#f-de', 'change', e=>{ state.filterDe = e.target.value; render(); });
   on('#f-ate', 'change', e=>{ state.filterAte = e.target.value; render(); });
+  on('#f-mais', 'click', ()=>{ state.filtrosDataMobile = !state.filtrosDataMobile; render(); });
   on('#f-clear', 'click', ()=>{
     state.filterPlano='todos'; state.filterBusca=''; state.filterMes=''; state.filterDe=''; state.filterAte=''; state.filterDateField='vencimento';
-    state.filterSituacao = new Set(['em-aberto','vencida','paga','vence-hoje']);
+    state.filterSituacao = new Set(FILTRO_SITUACAO_PADRAO);
     render();
   });
   onAll('.status-chips input[type=checkbox]', 'change', cb=>{
@@ -1034,6 +1131,12 @@ function bindEvents(){
   });
   on('#desmarcar-tudo', 'click', ()=>{ state.filterSituacao = new Set(); render(); });
 
+  on('#check-all-m', 'change', e=>{
+    const filtered = getFiltered();
+    if(e.target.checked) filtered.forEach(c=>state.selected.add(c.id));
+    else filtered.forEach(c=>state.selected.delete(c.id));
+    render();
+  });
   on('#check-all', 'change', e=>{
     const filtered = getFiltered();
     if(e.target.checked) filtered.forEach(c=>state.selected.add(c.id));
