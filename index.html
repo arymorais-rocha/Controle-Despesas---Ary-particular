@@ -191,6 +191,35 @@ table.rel tr.total td{font-weight:700;background:#F8FAF8;border-bottom:none;}
 .setup h2{font-family:'Zilla Slab',serif;margin:0 0 10px;}
 .setup code{background:#F1F4F1;padding:1px 6px;border-radius:4px;}
 
+/* ---- Contas do mês ---- */
+.modal.cm-modal{max-width:520px;padding:18px;}
+.cm-head{border:1.5px solid #111;margin-bottom:0;}
+.cm-titulo{text-align:center;font-weight:700;font-size:17px;padding:6px 0;letter-spacing:.3px;}
+.cm-barra{background:#111;color:#fff;display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:16px;padding:4px 6px;}
+.cm-barra span{flex:1;text-align:center;}
+.cm-barra button{background:none;border:none;color:#fff;font-size:15px;cursor:pointer;padding:4px 10px;}
+.cm-lista{border:1.5px solid #111;border-top:none;}
+.cm-linha{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid #222;}
+.cm-linha:last-child{border-bottom:none;}
+.cm-nome{flex:1;font-size:17px;line-height:1.2;min-width:0;word-break:break-word;}
+.cm-nome small{display:block;font-size:11.5px;color:var(--ink-soft);margin-top:2px;}
+.cm-linha.atrasada .cm-nome small{color:var(--red);font-weight:600;}
+.cm-valor{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap;background:#F3F3F3;padding:4px 8px;border-radius:3px;}
+.cm-check,.cm-check-vazio{width:30px;height:30px;flex-shrink:0;}
+.cm-check{border:2.5px solid #E21B1B;border-radius:6px;background:#fff;cursor:pointer;font-size:19px;font-weight:800;line-height:1;color:#fff;padding:0;}
+.cm-check.ok{background:#E21B1B;}
+.cm-check.fantasma{border-style:dashed;border-color:#B9B9B9;color:#999;font-size:18px;}
+.cm-total{background:#fff;}
+.cm-total .cm-nome{text-align:center;font-size:15px;}
+.cm-total .cm-valor{font-weight:700;}
+.cm-resumo{margin-top:14px;border:1px solid #222;}
+.cm-resumo div{display:flex;justify-content:space-between;padding:6px 10px;font-size:15px;}
+.cm-resumo div.pago{background:#C9C9C9;}
+.cm-resumo div.pend{border-top:1px solid #222;}
+.cm-resumo b{font-variant-numeric:tabular-nums;}
+.cm-nota{font-size:11.5px;color:var(--ink-soft);margin:8px 0 0;}
+.cm-vazio{font-size:13px;color:var(--ink-soft);line-height:1.5;margin:14px 0 0;}
+
 /* ---- lista em cartões (só no celular) ---- */
 .lista-mobile,.btn-nova-m,.f-mais{display:none;}
 .m-card{background:#fff;border:1px solid var(--rule);border-left:4px solid var(--blue);border-radius:8px;padding:11px 12px 9px;margin-bottom:9px;}
@@ -302,6 +331,9 @@ let state = {
   fixasModalOpen: false,
   fixasMes: '',
   relModalOpen: false,
+  cmOpen: false,
+  cmMes: '',
+  voltarCM: false,
   relMes: '',
   exportOpen: false,
 };
@@ -613,6 +645,7 @@ function render(){
       </div>
       <button class="btn btn-primary btn-nova-m" id="btn-nova-m">+ Nova</button>
       <div class="actions">
+        <button class="btn btn-ghost" id="btn-cm">✅ Contas do mês</button>
         <button class="btn btn-ghost" id="btn-fixas">📌 Despesas fixas${alertasFixas.length ? ` (${alertasFixas.length})` : ''}</button>
         <button class="btn btn-ghost" id="btn-rel">📊 Relatório do mês</button>
         <button class="btn btn-ghost" id="btn-planos">Planos de contas</button>
@@ -766,6 +799,7 @@ function render(){
     ${state.planosModalOpen ? renderPlanosModal() : ''}
     ${state.fixasModalOpen ? renderFixasModal() : ''}
     ${state.relModalOpen ? renderRelatorioModal() : ''}
+    ${state.cmOpen ? renderContasMesModal() : ''}
   `;
 
   restoreDrafts(drafts);
@@ -946,6 +980,78 @@ function renderRelatorioModal(){
     </div>`;
 }
 
+// --- Contas do mês (checklist no formato da tabela "Contas a pagar") -------
+// Entram as despesas fixas e as parcelas (nome terminado em "(3/48)") com
+// vencimento no mês, mais as fixas que ainda nem foram lançadas (valor estimado
+// pelo último lançamento). O ✓ sai sozinho quando a despesa é paga no app.
+const ehParcela = c => /\(\d+\/\d+\)\s*$/.test(String(c.fornecedor||''));
+function dadosContasMes(mes){
+  const itens = state.contas
+    .filter(c=>String(c.vencimento||'').slice(0,7)===mes && (c.fixa || ehParcela(c)))
+    .map(c=>({ id:c.id, nome:c.fornecedor, valor:Number(c.valor)||0, venc:c.vencimento, pago:!!c.pagamento, pagamento:c.pagamento, obs:c.comentario||'', lancada:true }));
+  calcularFixas(mes).filter(f=>f.status==='pendente').forEach(f=>{
+    itens.push({ chave:f.chave, nome:f.nome, valor:Number(f.valorUltimo)||0, venc:f.vencEsperado, pago:false, obs:'', lancada:false });
+  });
+  itens.sort((a,b)=> String(a.venc).localeCompare(String(b.venc)) || a.nome.localeCompare(b.nome,'pt-BR'));
+  const soma = arr => arr.reduce((s,i)=>s+i.valor,0);
+  return {
+    mes, itens,
+    total: soma(itens),
+    pago: soma(itens.filter(i=>i.pago)),
+    pendente: soma(itens.filter(i=>!i.pago)),
+    naoLancado: soma(itens.filter(i=>!i.lancada)),
+  };
+}
+function renderContasMesModal(){
+  const mesAtual = todayStr().slice(0,7);
+  const mes = state.cmMes || mesAtual;
+  const d = dadosContasMes(mes);
+  const hoje = todayStr();
+  const [ano, mm] = mes.split('-').map(Number);
+  return `
+    <div class="modal-overlay" id="cm-overlay">
+      <div class="modal cm-modal">
+        <div class="cm-head">
+          <div class="cm-titulo">CONTAS A PAGAR</div>
+          <div class="cm-barra">
+            <button type="button" data-cm-nav="-1" title="Mês anterior">◀</button>
+            <span>${MESES_PT[mm-1].toLowerCase()}</span><span>${ano}</span>
+            <button type="button" data-cm-nav="1" title="Próximo mês">▶</button>
+          </div>
+        </div>
+        ${d.itens.length===0 ? `<p class="cm-vazio">Nenhuma despesa fixa ou parcela neste mês. Marque as despesas que se repetem como <b>📌 Despesa fixa</b>, e lance as compras parceladas com o campo <b>Parcelas</b>.</p>` : `
+        <div class="cm-lista">
+          ${d.itens.map(i=>{
+            const atrasada = !i.pago && i.venc < hoje;
+            const marca = i.pago
+              ? `<button type="button" class="cm-check ok" data-cm-desfazer="${escapeAttr(i.id)}" title="Paga em ${fmtDate(i.pagamento)} — toque para desmarcar">✓</button>`
+              : i.lancada
+                ? `<button type="button" class="cm-check" data-cm-pagar="${escapeAttr(i.id)}" title="Marcar como paga"></button>`
+                : `<button type="button" class="cm-check fantasma" data-fixa-lancar="${escapeAttr(i.chave)}" data-mes="${mes}" title="Ainda não lançada — toque para lançar">+</button>`;
+            return `
+          <div class="cm-linha ${i.pago?'paga':''} ${atrasada?'atrasada':''}">
+            <div class="cm-nome">${escapeHtml(i.nome)}
+              <small>${i.pago ? 'Paga em ' + fmtDate(i.pagamento) : (i.lancada ? (atrasada ? 'Venceu ' : 'Vence ') + fmtDate(i.venc) : 'Ainda não lançada · dia ' + i.venc.slice(8,10))}${i.obs ? ' · ' + escapeHtml(i.obs) : ''}</small>
+            </div>
+            <div class="cm-valor">${i.lancada ? '' : '~ '}${fmtMoney(i.valor)}</div>
+            ${marca}
+          </div>`;
+          }).join('')}
+          <div class="cm-linha cm-total"><div class="cm-nome">TOTAL</div><div class="cm-valor">${fmtMoney(d.total)}</div><span class="cm-check-vazio"></span></div>
+        </div>
+        <div class="cm-resumo">
+          <div class="pago"><span>Total pago</span><b>${fmtMoney(d.pago)}</b></div>
+          <div class="pend"><span>Total pendente</span><b>${fmtMoney(d.pendente)}</b></div>
+        </div>
+        ${d.naoLancado ? `<p class="cm-nota">Valores com "~" ainda não foram lançados neste mês; usei o valor do último lançamento.</p>` : ''}`}
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="cm-close">Fechar</button>
+          <button type="button" class="btn btn-primary" id="cm-pdf" ${d.itens.length?'':'disabled'}>Baixar PDF</button>
+        </div>
+      </div>
+    </div>`;
+}
+
 function renderPlanosModal(){
   return `
     <div class="modal-overlay" id="planos-overlay">
@@ -1040,6 +1146,11 @@ function renderModal(){
 }
 
 function fecharModais(){
+  // saindo do "Confirmar pagamento" aberto pela tela Contas do mês: volta pra ela
+  const voltar = state.voltarCM && (state.pagarModalOpen || state.modalOpen);
+  const mesCM = state.cmMes;
+  state.cmOpen=false; state.cmMes=''; state.voltarCM=false;
+  if(voltar){ state.cmOpen = true; state.cmMes = mesCM; }
   state.modalOpen=false; state.editId=null; state.prefill=null;
   state.pagarModalOpen=false; state.planosModalOpen=false;
   state.fixasModalOpen=false; state.fixasMes='';
@@ -1052,6 +1163,24 @@ function bindEvents(){
   const onAll = (sel, ev, fn) => app.querySelectorAll(sel).forEach(el=>el.addEventListener(ev, e=>fn(el, e)));
 
   on('#btn-fixas', 'click', ()=>{ state.fixasModalOpen = true; state.fixasMes = ''; state.exportOpen = false; render(); });
+  on('#btn-cm', 'click', ()=>{ fecharModais(); state.cmOpen = true; state.exportOpen = false; render(); });
+  on('#cm-close', 'click', ()=>{ fecharModais(); render(); });
+  onAll('[data-cm-nav]', 'click', b=>navMes('cmMes', b.dataset.cmNav));
+  onAll('[data-cm-pagar]', 'click', b=>{
+    const mes = state.cmMes;
+    fecharModais();
+    state.selected = new Set([b.dataset.cmPagar]);
+    state.pagarModalOpen = true; state.voltarCM = true; state.cmMes = mes;
+    render();
+  });
+  onAll('[data-cm-desfazer]', 'click', b=>{
+    const c = state.contas.find(x=>x.id===b.dataset.cmDesfazer);
+    if(!c || !confirm('Desmarcar o pagamento de "' + c.fornecedor + '"? Ela volta a ficar pendente.')) return;
+    const u = {...c, pagamento:'', obsPagamento:''};
+    state.contas = state.contas.map(x=>x.id===u.id ? u : x);
+    enviar({ contas:[u] });
+  });
+  on('#cm-pdf', 'click', ()=>exportContasMesPdf(dadosContasMes(state.cmMes || todayStr().slice(0,7))));
   on('#btn-rel', 'click', ()=>{ state.relModalOpen = true; state.relMes = ''; state.exportOpen = false; render(); });
   on('#btn-planos', 'click', ()=>{ state.planosModalOpen = true; state.exportOpen = false; render(); });
   on('#btn-nova-m', 'click', ()=>{ state.prefill = null; state.modalOpen = true; state.modalTipo = 'conta-a-pagar'; state.editId = null; state.exportOpen = false; render(); });
@@ -1162,6 +1291,7 @@ function bindEvents(){
       changed.push(u); return u;
     });
     state.selected.clear();
+    if(state.voltarCM){ state.cmOpen = true; state.voltarCM = false; }
     state.pagarModalOpen = false;
     enviar({ contas: changed });
   });
@@ -1521,6 +1651,59 @@ function exportRelatorioPdf(r){
   }, tabelaEstilo));
   rodapePdf(doc);
   doc.save('relatorio-' + r.mes + '.pdf');
+}
+
+// PDF no mesmo desenho da tabela "Contas a pagar": caixinha vermelha marcada = paga.
+function exportContasMesPdf(d){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const [ano, mm] = d.mes.split('-').map(Number);
+  const X = 20, L = 120, Wc = 13; // margem, largura da tabela (nome+valor), coluna da caixinha
+  doc.setDrawColor(0); doc.setLineWidth(0.4);
+  doc.rect(X, 15, L, 9);
+  doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.setTextColor(0);
+  doc.text('CONTAS A PAGAR', X + L/2, 21.3, {align:'center'});
+  doc.setFillColor(0); doc.rect(X, 24, L, 8, 'F');
+  doc.setTextColor(255); doc.setFontSize(12);
+  doc.text(MESES_PT[mm-1].toLowerCase(), X + 38, 29.6, {align:'center'});
+  doc.text(String(ano), X + 97, 29.6, {align:'center'});
+  doc.autoTable({
+    startY: 32, margin:{ left:X }, tableWidth: L + Wc,
+    body: d.itens.map(i=>[i.nome + (i.lancada ? '' : ' (não lançada)'), (i.lancada ? '' : '~ ') + fmtMoney(i.valor), ''])
+      .concat([['TOTAL', fmtMoney(d.total), '']]),
+    theme:'grid',
+    styles:{ fontSize:12, cellPadding:{top:2,bottom:2,left:2,right:2}, textColor:[0,0,0], lineColor:[0,0,0], lineWidth:0.3, minCellHeight:8 },
+    columnStyles:{ 0:{cellWidth:72}, 1:{cellWidth:48, fillColor:[243,243,243]}, 2:{cellWidth:Wc} },
+    didParseCell: c=>{
+      if(c.row.index===d.itens.length){ if(c.column.index===0) c.cell.styles.halign='center'; c.cell.styles.fontSize=11; if(c.column.index===1) c.cell.styles.fontStyle='bold'; }
+    },
+    didDrawCell: c=>{
+      if(c.section!=='body' || c.column.index!==2 || c.row.index>=d.itens.length) return;
+      const i = d.itens[c.row.index];
+      const t = 6, x = c.cell.x + (c.cell.width - t)/2, y = c.cell.y + (c.cell.height - t)/2;
+      doc.setDrawColor(226,27,27); doc.setLineWidth(0.7);
+      if(i.pago){
+        doc.setFillColor(226,27,27); doc.roundedRect(x, y, t, t, 1.2, 1.2, 'FD');
+        doc.setDrawColor(255); doc.setLineWidth(0.8);
+        doc.line(x+1.4, y+3.2, x+2.6, y+4.4); doc.line(x+2.6, y+4.4, x+4.7, y+1.7);
+      } else {
+        if(!i.lancada) doc.setDrawColor(185);
+        doc.roundedRect(x, y, t, t, 1.2, 1.2, 'S');
+      }
+      doc.setDrawColor(0); doc.setLineWidth(0.3);
+    },
+  });
+  let y = doc.lastAutoTable.finalY + 10;
+  doc.autoTable({
+    startY: y, margin:{ left:X }, tableWidth: L, theme:'grid',
+    body: [['Total Pago', fmtMoney(d.pago)], ['Total Pendente', fmtMoney(d.pendente)]],
+    styles:{ fontSize:11.5, textColor:[0,0,0], lineColor:[0,0,0], lineWidth:0.3, cellPadding:2 },
+    columnStyles:{ 0:{cellWidth:72}, 1:{cellWidth:48, fontStyle:'bold', fillColor:[243,243,243]} },
+    didParseCell: c=>{ if(c.row.index===0 && c.column.index===0){ c.cell.styles.fillColor=[200,200,200]; c.cell.styles.halign='center'; } },
+  });
+  doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(120);
+  doc.text('Gerado em ' + fmtDate(todayStr()) + ' · Minhas Despesas', X, doc.lastAutoTable.finalY + 8);
+  doc.save('contas-a-pagar-' + d.mes + '.pdf');
 }
 
 function exportRelatorioXls(r){
