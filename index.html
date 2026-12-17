@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Minhas Despesas</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#17332B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Minhas Despesas">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+:root{
+  --top-900:#17332B;
+  --top-800:#1F4237;
+  --top-700:#2A5446;
+  --bg:#ECEFEA;
+  --surface:#FFFFFF;
+  --ink:#1A2B25;
+  --ink-soft:#5E6E67;
+  --rule:#DCE3DD;
+  --blue:#2F6FEB;
+  --green:#2F8F5B;
+  --red:#C13A3A;
+  --amber:#C1791F;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;}
+#app{max-width:1180px;margin:0 auto;padding:0 0 60px;}
+
+.topbar{background:var(--top-900);color:#fff;padding:20px 24px;padding-top:max(20px, env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;}
+.topbar h1{font-family:'Zilla Slab',serif;font-size:23px;font-weight:600;margin:0;}
+.topbar .sub{font-size:12px;color:#A9C2B6;margin-top:3px;display:flex;align-items:center;gap:6px;}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block;}
+.topbar .actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.btn{border:none;border-radius:5px;padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+.btn-primary{background:var(--blue);color:#fff;}
+.btn-primary:hover:not(:disabled){background:#2559c4;}
+.btn-ghost{background:var(--top-700);color:#fff;}
+.btn-ghost:hover{background:#346553;}
+.btn-green{background:var(--green);color:#fff;}
+.btn-outline{background:#fff;border:1px solid var(--rule);color:var(--ink-soft);}
+.btn-sm{padding:6px 11px;font-size:12px;}
+
+.dropdown-wrap{position:relative;}
+.export-menu{position:absolute;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--rule);border-radius:7px;box-shadow:0 10px 28px rgba(0,0,0,.18);min-width:250px;z-index:60;overflow:hidden;}
+.export-menu .group-label{font-size:10.5px;font-weight:700;color:var(--ink-soft);padding:9px 14px 4px;}
+.export-menu button{display:block;width:100%;text-align:left;background:none;border:none;padding:9px 14px;font-size:13px;cursor:pointer;color:var(--ink);font-family:'Inter',sans-serif;}
+.export-menu button:hover:not(:disabled){background:#F1F4F1;}
+.export-menu button:disabled{color:#B7C0C7;cursor:not-allowed;}
+.export-menu .divider{border-top:1px solid var(--rule);margin:4px 0;}
+
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:22px 24px 0;}
+.card{background:var(--surface);border-radius:8px;padding:16px 18px;border:1px solid var(--rule);}
+.card .label{font-size:11.5px;color:var(--ink-soft);font-weight:600;margin-bottom:6px;}
+.card .value{font-family:'Zilla Slab',serif;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;}
+.card.vencidas .value{color:var(--red);}
+.card.hoje .value{color:var(--amber);}
+
+.filterbar{background:var(--top-800);margin:20px 24px 0;border-radius:8px;padding:14px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.filterbar select,.filterbar input{background:var(--top-700);border:1px solid #3F6E5D;color:#fff;border-radius:5px;padding:8px 10px;font-size:13px;font-family:'Inter',sans-serif;}
+.filterbar input::placeholder{color:#9DB8AC;}
+.filterbar .grow{flex:1;min-width:160px;}
+.filterbar .clear{background:transparent;color:#A9C2B6;border:none;font-size:12.5px;cursor:pointer;text-decoration:underline;}
+
+.statusbar{display:flex;justify-content:space-between;align-items:center;margin:12px 24px 0;flex-wrap:wrap;gap:10px;}
+.status-chips{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:13px;}
+.status-chips label{display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--ink-soft);}
+.status-chips input{accent-color:var(--blue);}
+.status-chips .desmarcar{color:var(--blue);cursor:pointer;font-size:12.5px;text-decoration:underline;}
+.right-actions{display:flex;gap:8px;flex-wrap:wrap;}
+
+.tablewrap{margin:16px 24px 0;background:var(--surface);border-radius:8px;border:1px solid var(--rule);overflow:hidden;overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:13.5px;}
+thead th{text-align:left;padding:11px 14px;font-size:11.5px;color:var(--ink-soft);font-weight:600;border-bottom:1px solid var(--rule);background:#F5F7F5;white-space:nowrap;}
+tbody td{padding:12px 14px;border-bottom:1px solid var(--rule);vertical-align:middle;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:#FAFBF9;}
+.fornecedor{font-weight:500;}
+.plano-tag{display:inline-block;font-size:10.5px;padding:2px 8px;border-radius:20px;color:#fff;margin-top:4px;}
+.fixa-tag{display:inline-block;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:20px;margin:4px 0 0 6px;background:#EEF3FD;color:var(--blue);}
+.valor-cell{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap;}
+.date-cell{font-variant-numeric:tabular-nums;color:var(--ink-soft);white-space:nowrap;}
+.comentario-line{font-size:12px;font-weight:400;color:var(--ink-soft);margin-top:5px;line-height:1.35;max-width:420px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;}
+.obs-pag-line{font-size:11.5px;color:var(--ink-soft);margin-top:3px;line-height:1.35;max-width:240px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;}
+.badge{font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;white-space:nowrap;}
+.badge.em-aberto{background:#E4ECFB;color:var(--blue);}
+.badge.vencida{background:#FBE6E6;color:var(--red);animation:blink-red 1.1s ease-in-out infinite;}
+.badge.paga{background:#E3F3EA;color:var(--green);}
+.badge.vence-hoje{background:#FBEEDB;color:var(--amber);animation:blink-amber 1.1s ease-in-out infinite;}
+@keyframes blink-red{0%,100%{background:#FBE6E6;color:var(--red);}50%{background:var(--red);color:#fff;}}
+@keyframes blink-amber{0%,100%{background:#FBEEDB;color:var(--amber);}50%{background:var(--amber);color:#fff;}}
+@media (prefers-reduced-motion: reduce){.badge.vencida,.badge.vence-hoje{animation:none;}}
+.acoes{display:flex;gap:8px;}
+td.acoes-td{white-space:nowrap;}
+.icon-btn{width:28px;height:28px;border-radius:5px;border:1px solid var(--rule);background:#fff;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink-soft);}
+.icon-btn:hover:not(:disabled){color:var(--ink);border-color:var(--ink-soft);}
+.icon-btn.danger:hover{color:var(--red);border-color:var(--red);}
+.icon-btn:disabled{opacity:.35;cursor:not-allowed;}
+.empty-row td{text-align:center;padding:50px 20px;color:var(--ink-soft);}
+.empty-row b{display:block;font-family:'Zilla Slab',serif;font-size:16px;color:var(--ink);margin-bottom:6px;font-weight:600;}
+.footer-note{margin:16px 24px 0;font-size:11.5px;color:var(--ink-soft);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;}
+.erro{margin:10px 24px 0;color:var(--red);font-size:12.5px;}
+.erro span{cursor:pointer;text-decoration:underline;font-weight:600;}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(20,40,33,0.55);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:70;overflow:auto;}
+.modal{background:#fff;border-radius:10px;padding:22px;max-width:480px;width:100%;}
+.modal.modal-xl{max-width:900px;}
+.modal h2{font-family:'Zilla Slab',serif;font-size:18px;margin:0 0 16px;font-weight:600;}
+.tipo-toggle{display:flex;border:1px solid var(--ink);border-radius:5px;overflow:hidden;width:fit-content;margin-bottom:16px;}
+.tipo-toggle button{border:none;background:#fff;color:var(--ink-soft);padding:7px 16px;font-size:12.5px;cursor:pointer;font-family:'Inter',sans-serif;font-weight:500;}
+.tipo-toggle button.active{background:var(--ink);color:#fff;}
+.tipo-toggle button:not(:last-child){border-right:1px solid var(--ink);}
+.field{margin-bottom:12px;}
+.field > label{display:block;font-size:11.5px;color:var(--ink-soft);margin-bottom:4px;font-weight:600;}
+.field input,.field select,.field textarea{width:100%;padding:9px 10px;border:1px solid var(--rule);border-radius:5px;font-size:13.5px;font-family:'Inter',sans-serif;}
+.field textarea{resize:vertical;min-height:62px;line-height:1.4;}
+.field .hint{font-size:11.5px;color:var(--ink-soft);margin-top:5px;line-height:1.4;}
+.field .check{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--rule);border-radius:20px;font-size:13px;font-weight:500;cursor:pointer;}
+.field .check input{width:16px;height:16px;margin:0;accent-color:var(--blue);}
+.field .check:has(input:checked){border-color:var(--blue);background:#EEF3FD;}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap;}
+
+.planos-list{max-height:280px;overflow-y:auto;margin-bottom:14px;}
+.plano-row,.plano-add-row{display:flex;align-items:center;gap:8px;}
+.plano-row{padding:7px 0;border-bottom:1px solid var(--rule);}
+.plano-row:last-child{border-bottom:none;}
+.plano-add-row{padding-top:10px;border-top:1px solid var(--rule);}
+.plano-row input[type="color"],.plano-add-row input[type="color"]{width:30px;height:30px;padding:2px;border:1px solid var(--rule);border-radius:6px;cursor:pointer;flex-shrink:0;}
+.plano-row input[type="text"],.plano-add-row input[type="text"]{flex:1;padding:8px 9px;border:1px solid var(--rule);border-radius:5px;font-size:13.5px;font-family:'Inter',sans-serif;}
+
+.alerta-fixas{margin:14px 24px 0;border:1px solid #E9CFA4;background:#FBEEDB;border-radius:8px;padding:10px 14px;}
+.alerta-fixas .alerta-titulo{font-size:12.5px;font-weight:700;color:#7A4A0E;margin-bottom:6px;}
+.alerta-fixas.vencida{border-color:#E7B4B4;background:#FBE6E6;}
+.alerta-fixas.vencida .alerta-titulo{color:var(--red);}
+.alerta-item{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:7px 0;border-top:1px solid rgba(0,0,0,.08);font-size:13px;}
+.alerta-item:first-of-type{border-top:none;}
+.alerta-item .txt{flex:1 1 260px;line-height:1.4;}
+.alerta-item .btns{display:flex;gap:8px;flex-wrap:wrap;}
+
+.mes-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-4px 0 12px;flex-wrap:wrap;}
+.mes-nav .mes{font-family:'Zilla Slab',serif;font-size:19px;font-weight:600;letter-spacing:.3px;}
+.mes-nav .setas{display:flex;gap:6px;align-items:center;}
+.fx-plano{margin-bottom:16px;border:1px solid var(--rule);border-radius:8px;overflow:hidden;}
+.fx-plano-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 14px;color:#fff;font-weight:700;font-size:13.5px;letter-spacing:.3px;}
+.fx-plano-head small{font-weight:500;opacity:.92;font-size:12px;}
+.fx-tablewrap{overflow-x:auto;}
+table.fx{width:100%;border-collapse:collapse;font-size:13px;}
+table.fx th{background:#F5F7F5;color:var(--ink-soft);font-size:11px;font-weight:700;text-align:left;padding:8px 12px;border-bottom:1px solid var(--rule);white-space:nowrap;}
+table.fx td{padding:8px 12px;border-bottom:1px solid var(--rule);vertical-align:middle;}
+table.fx tr:last-child td{border-bottom:none;}
+table.fx td.chk{width:32px;text-align:center;font-size:15px;}
+table.fx td.venc{white-space:nowrap;font-weight:600;}
+table.fx td.venc small{display:block;font-weight:500;font-size:11px;color:var(--red);}
+table.fx td.val{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;}
+table.fx td.nome{font-weight:600;}
+table.fx tr.fx-paga td.nome{color:#2F6FB0;text-decoration:line-through;}
+table.fx td.acoes-fx{white-space:nowrap;text-align:right;}
+table.fx td.acoes-fx .btn-sm{margin-left:4px;}
+.badge.fx-lancado{background:var(--green);color:#fff;}
+.badge.fx-pendente{background:#FBE6E6;color:var(--red);}
+.badge.fx-ignorada{background:#ECEFEC;color:var(--ink-soft);}
+.fx-plano-foot{display:flex;gap:18px;flex-wrap:wrap;padding:8px 14px;background:#F8FAF8;border-top:1px solid var(--rule);font-size:12px;color:var(--ink-soft);}
+.fx-plano-foot b{color:var(--ink);}
+.resumo-linha{font-size:12.5px;color:var(--ink-soft);margin:-8px 0 12px;}
+
+.rel-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;}
+.rel-cards .card{padding:12px 14px;}
+.rel-cards .card .value{font-size:20px;}
+.rel-cards .card .delta{font-size:11.5px;color:var(--ink-soft);margin-top:3px;}
+table.rel{width:100%;border-collapse:collapse;font-size:13px;}
+table.rel th{background:#F5F7F5;color:var(--ink-soft);font-size:11px;font-weight:700;text-align:left;padding:8px 12px;border-bottom:1px solid var(--rule);white-space:nowrap;}
+table.rel td{padding:9px 12px;border-bottom:1px solid var(--rule);vertical-align:middle;font-variant-numeric:tabular-nums;}
+table.rel td.num,table.rel th.num{text-align:right;white-space:nowrap;}
+table.rel tr.total td{font-weight:700;background:#F8FAF8;border-bottom:none;}
+.rel-plano{display:flex;align-items:center;gap:8px;font-weight:600;}
+.rel-plano i{width:10px;height:10px;border-radius:3px;display:inline-block;flex-shrink:0;}
+.barra{height:6px;background:#EDF1EE;border-radius:3px;margin-top:5px;overflow:hidden;min-width:80px;}
+.barra span{display:block;height:100%;border-radius:3px;}
+
+.setup{margin:40px 24px;background:#fff;border:1px solid var(--rule);border-radius:10px;padding:24px;line-height:1.55;font-size:14px;}
+.setup h2{font-family:'Zilla Slab',serif;margin:0 0 10px;}
+.setup code{background:#F1F4F1;padding:1px 6px;border-radius:4px;}
+
+@media (max-width:760px){
+  .cards,.rel-cards{grid-template-columns:repeat(2,1fr);}
+  table{font-size:12.5px;}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+<script>
+// ====== CONFIGURAÇÃO ======
+// Cole aqui a URL da implantação "App da Web" do Apps Script (termina em /exec).
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz1Iic3KPhQ5kzEHrCLkNjEy8eGDz2K2W20lGjG47lPGPMC1kF-pGgBMYkkIp3AuOST/exec';
+// Tem que ser IGUAL ao ACCESS_TOKEN do Code.gs.
+const ACCESS_TOKEN = 'sZpEmdFzNJh4XyUpLNLHIGjMItRVKmh1';
+// Avisa de uma despesa fixa ainda não lançada quando faltarem até este número de dias pro vencimento.
+const FIXAS_DIAS_ALERTA = 3;
+// Até quantos meses à frente dá pra olhar no painel de despesas fixas.
+const FIXAS_MESES_A_FRENTE = 12;
+// ==========================
+
+const configurado = () => /^https:\/\/script\.google\.com\//.test(APPS_SCRIPT_URL);
+
+let state = {
+  contas: [],
+  planos: [],
+  fixasIgnoradas: [],
+  loading: true,
+  error: null,
+  selected: new Set(),
+  filterPlano: 'todos',
+  filterBusca: '',
+  filterMes: '',
+  filterDe: '',
+  filterAte: '',
+  filterDateField: 'vencimento',
+  filterSituacao: new Set(['em-aberto','vencida','paga','vence-hoje']),
+  modalOpen: false,
+  modalTipo: 'conta-a-pagar',
+  editId: null,
+  prefill: null,
+  pagarModalOpen: false,
+  planosModalOpen: false,
+  fixasModalOpen: false,
+  fixasMes: '',
+  relModalOpen: false,
+  relMes: '',
+  exportOpen: false,
+};
+
+const $ = sel => document.querySelector(sel);
+const genId = () => Date.now()+'-'+Math.random().toString(36).slice(2,7);
+// Data de hoje no fuso do aparelho (toISOString() daria o dia seguinte depois das 21h no Brasil).
+const todayStr = () => {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+};
+const fmtMoney = n => 'R$ ' + Number(n||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtDate = iso => { if(!iso) return '-'; const [y,m,d]=String(iso).split('-'); return d+'/'+m+'/'+y; };
+const planoInfo = id => state.planos.find(p=>p.id===id) || {id:id||'sem-plano', label:'Sem plano', color:'#7A7F7C'};
+const MESES_PT = ['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
+const nomeMes = mes => { const [a,m] = mes.split('-').map(Number); return MESES_PT[m-1] + '/' + a; };
+function mesDelta(mes, delta){
+  const [a, m] = mes.split('-').map(Number);
+  const d = new Date(a, m - 1 + delta, 1);
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+}
+
+function getSituacao(c){
+  if(c.pagamento) return 'paga';
+  const hoje = todayStr();
+  if(c.vencimento < hoje) return 'vencida';
+  if(c.vencimento === hoje) return 'vence-hoje';
+  return 'em-aberto';
+}
+const SITUACAO_LABEL = {'em-aberto':'Em aberto','vencida':'Vencida','paga':'Paga','vence-hoje':'Vence hoje'};
+
+// --- Comunicação com a planilha ---------------------------------------------
+// Cada alteração manda só o que mudou. Os envios vão em fila, um de cada vez,
+// e a lista que volta da planilha só substitui a da tela quando não há mais
+// nada esperando pra ser salvo (senão uma resposta antiga apagaria o que acabou de ser lançado).
+let fila = Promise.resolve();
+let pendentes = 0;
+let ultimoPayloadFalho = null;
+
+function aplicarDados(d){
+  if(Array.isArray(d.contas)) state.contas = d.contas;
+  if(Array.isArray(d.planos)) state.planos = d.planos;
+  if(Array.isArray(d.fixasIgnoradas)) state.fixasIgnoradas = d.fixasIgnoradas;
+}
+
+async function chamarApi(payload, tentativas){
+  if(tentativas===undefined) tentativas = 2;
+  try{
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(Object.assign({ action:'sync', token: ACCESS_TOKEN }, payload)),
+    });
+    const data = await res.json();
+    if(data && data.ok) return data;
+    throw new Error((data && data.error) || 'Falha ao salvar');
+  }catch(e){
+    if(tentativas>0){
+      await new Promise(r=>setTimeout(r, 800));
+      return chamarApi(payload, tentativas-1);
+    }
+    console.log(e);
+    return null;
+  }
+}
+
+function enviar(payload){
+  pendentes++;
+  render();
+  fila = fila.then(async ()=>{
+    const data = await chamarApi(payload);
+    pendentes--;
+    if(data){
+      if(ultimoPayloadFalho===payload) ultimoPayloadFalho = null;
+      if(!ultimoPayloadFalho) state.error = null;
+      if(pendentes===0) aplicarDados(data);
+    } else {
+      ultimoPayloadFalho = payload;
+      state.error = 'Não foi possível salvar agora (conexão instável).';
+    }
+    render();
+  });
+  return fila;
+}
+
+async function loadData(){
+  try{
+    const res = await fetch(APPS_SCRIPT_URL + '?token=' + encodeURIComponent(ACCESS_TOKEN));
+    const data = await res.json();
+    if(data && data.ok){ aplicarDados(data); state.error = null; }
+    else state.error = 'A planilha recusou o acesso. Confira se o ACCESS_TOKEN do Code.gs é igual ao deste arquivo.';
+  }catch(e){
+    state.error = 'Não foi possível carregar os dados da planilha. Verifique a conexão e recarregue a página.';
+  }
+  state.loading = false;
+  render();
+}
+
+// --- Despesas fixas ---------------------------------------------------------
+// Uma despesa marcada como "fixa" coloca o fornecedor na lista de fixas.
+// Em cada mês, a fixa está "lançada" se existe uma despesa dele com vencimento
+// naquele mês; senão está "pendente". O dia esperado é o do último vencimento lançado.
+function diasEntre(aIso, bIso){
+  const [ya,ma,da] = aIso.split('-').map(Number);
+  const [yb,mb,db] = bIso.split('-').map(Number);
+  return Math.round((Date.UTC(yb,mb-1,db) - Date.UTC(ya,ma-1,da)) / 86400000);
+}
+function calcularFixas(mesRef){
+  const hoje = todayStr();
+  const mesAtual = hoje.slice(0,7);
+  const mes = mesRef || mesAtual;
+  const [ano, m] = mes.split('-').map(Number);
+  const diasNoMes = new Date(ano, m, 0).getDate();
+  const grupos = new Map();
+  state.contas.forEach(c=>{
+    if(!c.fixa) return;
+    const chave = normalizeStr(c.fornecedor);
+    if(!chave) return;
+    if(!grupos.has(chave)) grupos.set(chave, []);
+    grupos.get(chave).push(c);
+  });
+  const ordem = {pendente:1, ignorada:2, lancada:3};
+  const lista = [];
+  grupos.forEach((cs, chave)=>{
+    cs.sort((a,b)=>String(b.vencimento||'').localeCompare(String(a.vencimento||'')));
+    const ultima = cs[0];
+    // olhando um mês passado, não mostra fixas que só começaram depois dele
+    if(mes < mesAtual && String(cs[cs.length-1].vencimento||'').slice(0,7) > mes) return;
+    const doMes = cs.find(c=>String(c.vencimento||'').slice(0,7)===mes) || null;
+    const ignorada = state.fixasIgnoradas.some(i=>i.chave===chave && i.mes===mes);
+    const status = doMes ? 'lancada' : (ignorada ? 'ignorada' : 'pendente');
+    const diaRef = Number(String(ultima.vencimento||'').slice(8,10)) || 1;
+    const vencEsperado = mes + '-' + String(Math.min(diaRef, diasNoMes)).padStart(2,'0');
+    const dias = diasEntre(hoje, vencEsperado);
+    lista.push({
+      chave, nome: ultima.fornecedor, plano: ultima.plano, valorUltimo: ultima.valor,
+      vencEsperado, dias, status, doMes, contas: cs,
+      alerta: mes===mesAtual && status==='pendente' && dias <= FIXAS_DIAS_ALERTA,
+    });
+  });
+  return lista.sort((a,b)=> (a.alerta===b.alerta ? 0 : (a.alerta ? -1 : 1))
+    || ordem[a.status]-ordem[b.status]
+    || a.vencEsperado.localeCompare(b.vencEsperado)
+    || a.nome.localeCompare(b.nome,'pt-BR'));
+}
+function textoPrazoFixa(f){
+  if(f.dias===0) return 'vence hoje';
+  if(f.dias>0) return 'vence em ' + f.dias + ' dia' + (f.dias===1?'':'s') + ' (' + fmtDate(f.vencEsperado) + ')';
+  const atraso = -f.dias;
+  return 'o vencimento era ' + fmtDate(f.vencEsperado) + ' (' + atraso + ' dia' + (atraso===1?'':'s') + ' atrás)';
+}
+function ignorarFixaNoMes(chave, mesRef){
+  const mes = mesRef || todayStr().slice(0,7);
+  if(state.fixasIgnoradas.some(i=>i.chave===chave && i.mes===mes)) return;
+  const item = { id: chave + '|' + mes, chave, mes };
+  state.fixasIgnoradas.push(item);
+  enviar({ fixasIgnoradas:[item] });
+}
+function desfazerIgnorarFixa(chave, mesRef){
+  const mes = mesRef || todayStr().slice(0,7);
+  const id = chave + '|' + mes;
+  state.fixasIgnoradas = state.fixasIgnoradas.filter(i=>i.id!==id);
+  enviar({ deletedFixasIgnoradasIds:[id] });
+}
+function lancarFixa(chave, mesRef){
+  const f = calcularFixas(mesRef).find(x=>x.chave===chave);
+  if(!f) return;
+  state.prefill = { fornecedor: f.nome, plano: f.plano, valor: f.valorUltimo, vencimento: f.vencEsperado };
+  state.modalTipo = 'conta-a-pagar'; state.editId = null;
+  state.modalOpen = true; state.fixasModalOpen = false; state.fixasMes = ''; state.exportOpen = false;
+  render();
+}
+function removerDasFixas(chave){
+  const f = calcularFixas().find(x=>x.chave===chave) || calcularFixas(state.fixasMes).find(x=>x.chave===chave);
+  if(!f) return;
+  if(!confirm('Tirar "' + f.nome + '" das despesas fixas? As despesas já lançadas continuam como estão.')) return;
+  const ids = new Set(f.contas.map(c=>c.id));
+  const changed = [];
+  state.contas = state.contas.map(c=>{
+    if(!ids.has(c.id)) return c;
+    const u = {...c, fixa:false}; changed.push(u); return u;
+  });
+  enviar({ contas: changed });
+}
+
+// --- Relatório mensal -------------------------------------------------------
+function dadosRelatorio(mes){
+  const doMes = state.contas.filter(c=>String(c.vencimento||'').slice(0,7)===mes);
+  const ids = state.planos.map(p=>p.id);
+  doMes.forEach(c=>{ if(!ids.includes(c.plano)) ids.push(c.plano); });
+  const linhas = ids.map(id=>{
+    const cs = doMes.filter(c=>c.plano===id);
+    const soma = arr => arr.reduce((s,c)=>s+(Number(c.valor)||0),0);
+    return {
+      plano: planoInfo(id), qtd: cs.length, total: soma(cs),
+      pago: soma(cs.filter(c=>c.pagamento)),
+      aberto: soma(cs.filter(c=>!c.pagamento)),
+      vencido: soma(cs.filter(c=>getSituacao(c)==='vencida')),
+    };
+  }).filter(l=>l.qtd>0).sort((a,b)=>b.total-a.total);
+  const tot = k => linhas.reduce((s,l)=>s+l[k],0);
+  const anterior = state.contas.filter(c=>String(c.vencimento||'').slice(0,7)===mesDelta(mes,-1)).reduce((s,c)=>s+(Number(c.valor)||0),0);
+  return {
+    mes, contas: doMes, linhas, anterior,
+    total: tot('total'), pago: tot('pago'), aberto: tot('aberto'), vencido: tot('vencido'), qtd: doMes.length,
+    fixasPendentes: calcularFixas(mes).filter(f=>f.status==='pendente'),
+  };
+}
+
+function getFiltered(){
+  const busca = normalizeStr(state.filterBusca);
+  return state.contas.filter(c=>{
+    if(state.filterPlano!=='todos' && c.plano!==state.filterPlano) return false;
+    if(busca && ![c.fornecedor, c.comentario, c.obsPagamento].some(t=>normalizeStr(t).includes(busca))) return false;
+    const dateVal = c[state.filterDateField];
+    if(state.filterMes && (!dateVal || dateVal.slice(0,7)!==state.filterMes)) return false;
+    if(state.filterDe && (!dateVal || dateVal < state.filterDe)) return false;
+    if(state.filterAte && (!dateVal || dateVal > state.filterAte)) return false;
+    return state.filterSituacao.has(getSituacao(c));
+  }).sort((a,b)=>{
+    const order = {'vencida':0, 'vence-hoje':1, 'em-aberto':2, 'paga':3};
+    const diff = order[getSituacao(a)] - order[getSituacao(b)];
+    if(diff!==0) return diff;
+    return String(a.vencimento||'').localeCompare(String(b.vencimento||''));
+  });
+}
+const getSelectedRows = () => state.contas.filter(c=>state.selected.has(c.id));
+
+// --- Rascunho dos formulários abertos -------------------------------------
+// A tela é redesenhada a cada mudança (inclusive quando chega a resposta da
+// planilha). Isto guarda o que a pessoa estava digitando e devolve depois.
+function fieldKey(el){
+  if(el.id) return '#'+el.id;
+  if(el.name) return 'name:'+el.name;
+  const d = el.dataset ? el.dataset.planoId : null;
+  return d ? el.className+':'+d : null;
+}
+function captureDrafts(){
+  const drafts = [];
+  document.querySelectorAll('#app .modal-overlay').forEach(ov=>{
+    ov.querySelectorAll('input,select,textarea').forEach(el=>{
+      const key = fieldKey(el);
+      if(!key) return;
+      if(el.type==='file'){ if(el.files && el.files.length) drafts.push({ov:ov.id, key, node:el}); return; }
+      if(el.type==='checkbox'){ if(el.checked!==el.defaultChecked) drafts.push({ov:ov.id, key, checked:el.checked}); return; }
+      const alterado = el.tagName==='SELECT'
+        ? Array.from(el.options).some(o=>o.selected!==o.defaultSelected)
+        : el.value!==el.defaultValue;
+      if(alterado) drafts.push({ov:ov.id, key, value:el.value, manual: el.dataset.manual});
+    });
+  });
+  return drafts;
+}
+function findField(ovId, key){
+  const ov = ovId ? document.getElementById(ovId) : null;
+  if(!ov) return null;
+  return Array.from(ov.querySelectorAll('input,select,textarea')).find(x=>fieldKey(x)===key) || null;
+}
+function restoreDrafts(drafts){
+  drafts.forEach(d=>{
+    const el = findField(d.ov, d.key);
+    if(!el) return;
+    if(d.node){ el.replaceWith(d.node); return; }
+    if('checked' in d){ el.checked = d.checked; return; }
+    if(el.tagName==='SELECT' && !Array.from(el.options).some(o=>o.value===d.value)) return;
+    el.value = d.value;
+    if(d.manual) el.dataset.manual = d.manual;
+  });
+}
+
+// --- Tela -------------------------------------------------------------------
+function render(){
+  const app = $('#app');
+  if(!configurado()){
+    app.innerHTML = `<div class="setup"><h2>Falta ligar o app à planilha</h2>
+      Abra o <code>index.html</code> e troque <code>COLE_AQUI_A_URL_DO_APPS_SCRIPT</code> pela URL da implantação
+      do Apps Script (a que termina em <code>/exec</code>). O passo a passo está no começo do <code>Code.gs</code> e no <code>LEIA-ME.md</code>.</div>`;
+    return;
+  }
+
+  const active = document.activeElement;
+  const activeId = active && active.id ? active.id : null;
+  const activeOv = active && active.closest ? active.closest('.modal-overlay') : null;
+  const activeOvId = activeOv ? activeOv.id : null;
+  const activeKey = (activeOv && active.matches('input,select,textarea')) ? fieldKey(active) : null;
+  const drafts = captureDrafts();
+  const selStart = active && typeof active.selectionStart === 'number' ? active.selectionStart : null;
+  const selEnd = active && typeof active.selectionEnd === 'number' ? active.selectionEnd : null;
+  const scrollModal = activeOv ? activeOv.scrollTop : (document.querySelector('#app .modal-overlay')||{}).scrollTop;
+
+  const all = state.contas;
+  const contasDoPlano = state.filterPlano==='todos' ? all : all.filter(c=>c.plano===state.filterPlano);
+  const somaSit = sit => contasDoPlano.filter(c=>getSituacao(c)===sit).reduce((s,c)=>s+(Number(c.valor)||0),0);
+  const totalSelecionadas = getSelectedRows().reduce((s,c)=>s+(Number(c.valor)||0),0);
+  const sufixoPlano = state.filterPlano!=='todos' ? ' · '+escapeHtml(planoInfo(state.filterPlano).label.toUpperCase()) : '';
+  const filtered = getFiltered();
+  const hasSelection = state.selected.size>0;
+  const pronto = !state.loading && !(state.error && !all.length && !state.planos.length);
+  const alertasFixas = pronto ? calcularFixas().filter(f=>f.alerta) : [];
+
+  const statusTxt = pendentes>0 ? 'Salvando na planilha…' : (state.error ? 'Problema ao sincronizar' : 'Sincronizado com Google Sheets');
+  const statusCor = pendentes>0 ? 'var(--amber)' : (state.error ? 'var(--red)' : 'var(--green)');
+
+  app.innerHTML = `
+    <div class="topbar">
+      <div>
+        <h1>Minhas Despesas</h1>
+        <div class="sub"><span class="sync-dot" style="background:${statusCor};"></span>${statusTxt}</div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-ghost" id="btn-fixas">📌 Despesas fixas${alertasFixas.length ? ` (${alertasFixas.length})` : ''}</button>
+        <button class="btn btn-ghost" id="btn-rel">📊 Relatório do mês</button>
+        <button class="btn btn-ghost" id="btn-planos">Planos de contas</button>
+        <button class="btn btn-ghost" id="btn-import">Importar CSV</button>
+        <input type="file" id="import-file" accept=".csv" style="display:none">
+        <div class="dropdown-wrap">
+          <button class="btn btn-ghost" id="btn-export">Exportar ▾</button>
+          ${state.exportOpen ? `
+          <div class="export-menu" id="export-menu">
+            <div class="group-label">DESPESAS DA LISTA (com os filtros atuais)</div>
+            <button data-exp="pdf-geral">Exportar PDF</button>
+            <button data-exp="xls-geral">Exportar Excel</button>
+            <button data-exp="csv-geral">Exportar CSV</button>
+            <div class="divider"></div>
+            <div class="group-label">DESPESAS SELECIONADAS</div>
+            <button data-exp="pdf-sel" ${hasSelection?'':'disabled'}>Exportar PDF</button>
+            <button data-exp="xls-sel" ${hasSelection?'':'disabled'}>Exportar Excel</button>
+          </div>` : ''}
+        </div>
+        <button class="btn btn-primary" id="btn-nova">+ Nova despesa</button>
+      </div>
+    </div>
+
+    ${alertasFixas.length ? `<div class="alerta-fixas ${alertasFixas.some(f=>f.dias<0)?'vencida':''}">
+        <div class="alerta-titulo">⚠ Despesa fixa ainda não lançada perto do vencimento</div>
+        ${alertasFixas.map(f=>`<div class="alerta-item">
+          <div class="txt"><b>${escapeHtml(f.nome)}</b> ainda não foi lançada neste mês — ${textoPrazoFixa(f)}.</div>
+          <div class="btns">
+            <button class="btn btn-primary btn-sm" data-fixa-lancar="${escapeAttr(f.chave)}">Lançar agora</button>
+            <button class="btn btn-outline btn-sm" data-fixa-ignorar="${escapeAttr(f.chave)}">Ignorar este mês</button>
+          </div>
+        </div>`).join('')}
+      </div>` : ''}
+
+    <div class="cards">
+      <div class="card"><div class="label">A VENCER${sufixoPlano}</div><div class="value">${fmtMoney(somaSit('em-aberto'))}</div></div>
+      <div class="card vencidas"><div class="label">VENCIDAS${sufixoPlano}</div><div class="value">${fmtMoney(somaSit('vencida'))}</div></div>
+      <div class="card hoje"><div class="label">VENCE HOJE${sufixoPlano}</div><div class="value">${fmtMoney(somaSit('vence-hoje'))}</div></div>
+      <div class="card"><div class="label">TOTAL SELECIONADAS</div><div class="value">${fmtMoney(totalSelecionadas)}</div></div>
+    </div>
+
+    <div class="filterbar">
+      <select id="f-plano">
+        <option value="todos">Todos os planos de contas</option>
+        ${state.planos.map(p=>`<option value="${escapeAttr(p.id)}" ${state.filterPlano===p.id?'selected':''}>${escapeHtml(p.label)}</option>`).join('')}
+      </select>
+      <input class="grow" type="text" id="f-busca" placeholder="Pesquisar fornecedor, comentário ou observação…" value="${escapeAttr(state.filterBusca)}">
+      <select id="f-datefield">
+        <option value="vencimento" ${state.filterDateField==='vencimento'?'selected':''}>Por vencimento</option>
+        <option value="pagamento" ${state.filterDateField==='pagamento'?'selected':''}>Por pagamento</option>
+      </select>
+      <input type="month" id="f-mes" value="${state.filterMes}" title="Mês">
+      <input type="date" id="f-de" value="${state.filterDe}" title="De">
+      <input type="date" id="f-ate" value="${state.filterAte}" title="Até">
+      <button class="clear" id="f-clear">✕ Limpar</button>
+    </div>
+
+    <div class="statusbar">
+      <div class="status-chips">
+        <label><input type="checkbox" data-sit="vence-hoje" ${state.filterSituacao.has('vence-hoje')?'checked':''}> Vence hoje</label>
+        <label><input type="checkbox" data-sit="vencida" ${state.filterSituacao.has('vencida')?'checked':''}> Vencidas</label>
+        <label><input type="checkbox" data-sit="em-aberto" ${state.filterSituacao.has('em-aberto')?'checked':''}> Em aberto</label>
+        <label><input type="checkbox" data-sit="paga" ${state.filterSituacao.has('paga')?'checked':''}> Pagas</label>
+        <span class="desmarcar" id="desmarcar-tudo">Desmarcar tudo</span>
+      </div>
+      <div class="right-actions">
+        <button class="btn btn-outline" id="btn-fixar" ${hasSelection?'':'disabled'}>${hasSelection && getSelectedRows().every(c=>c.fixa) ? '📌 Desmarcar como fixas' : '📌 Marcar como fixas'}</button>
+        <button class="btn btn-green" id="btn-pagar" ${hasSelection?'':'disabled'}>✓ Pagar selecionadas</button>
+      </div>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:34px;"><input type="checkbox" id="check-all" ${filtered.length>0 && filtered.every(c=>state.selected.has(c.id)) ? 'checked' : ''}></th>
+            <th>Fornecedor</th>
+            <th>Valor</th>
+            <th>Vencimento</th>
+            <th>Pagamento</th>
+            <th>Situação</th>
+            <th style="width:110px;">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${state.loading ? `<tr class="empty-row"><td colspan="7">Carregando…</td></tr>` :
+            filtered.length===0 ? `<tr class="empty-row"><td colspan="7"><b>Nenhuma despesa encontrada</b>Ajuste os filtros ou lance uma nova despesa.</td></tr>` :
+            filtered.map(c=>{
+              const sit = getSituacao(c);
+              const plano = planoInfo(c.plano);
+              return `
+              <tr>
+                <td><input type="checkbox" class="row-check" data-id="${escapeAttr(c.id)}" ${state.selected.has(c.id)?'checked':''}></td>
+                <td class="fornecedor">${escapeHtml(c.fornecedor)}<br><span class="plano-tag" style="background:${escapeAttr(plano.color)}">${escapeHtml(plano.label)}</span>${c.fixa ? '<span class="fixa-tag">📌 Fixa</span>' : ''}${c.comentario ? `<div class="comentario-line" title="${escapeAttr(c.comentario)}">💬 ${escapeHtml(c.comentario)}</div>` : ''}</td>
+                <td class="valor-cell">${fmtMoney(c.valor)}</td>
+                <td class="date-cell">${fmtDate(c.vencimento)}</td>
+                <td class="date-cell">${fmtDate(c.pagamento)}${c.pagamento && c.obsPagamento ? `<div class="obs-pag-line" title="${escapeAttr(c.obsPagamento)}">📝 ${escapeHtml(c.obsPagamento)}</div>` : ''}</td>
+                <td><span class="badge ${sit}">${SITUACAO_LABEL[sit].toUpperCase()}</span></td>
+                <td class="acoes-td"><div class="acoes">
+                  <button class="icon-btn" data-view-anexo="${escapeAttr(c.id)}" title="${c.anexo?'Ver anexo':'Sem anexo'}" ${c.anexo?'':'disabled'}>📎</button>
+                  <button class="icon-btn" data-edit="${escapeAttr(c.id)}" title="Editar">✎</button>
+                  <button class="icon-btn danger" data-del="${escapeAttr(c.id)}" title="Excluir">🗑</button>
+                </div></td>
+              </tr>`;
+            }).join('')
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="footer-note">
+      <span>${all.length} despesa${all.length===1?'':'s'} no total · ${filtered.length} exibida${filtered.length===1?'':'s'} com os filtros atuais</span>
+    </div>
+    ${state.error ? `<div class="erro">${state.error} <span id="retry">Tentar novamente</span></div>` : ''}
+
+    ${state.modalOpen ? renderModal() : ''}
+    ${state.pagarModalOpen ? renderPagarModal() : ''}
+    ${state.planosModalOpen ? renderPlanosModal() : ''}
+    ${state.fixasModalOpen ? renderFixasModal() : ''}
+    ${state.relModalOpen ? renderRelatorioModal() : ''}
+  `;
+
+  restoreDrafts(drafts);
+  bindEvents();
+
+  const ov = document.querySelector('#app .modal-overlay');
+  if(ov && scrollModal) ov.scrollTop = scrollModal;
+  if(activeId || activeKey){
+    const toFocus = activeId ? document.getElementById(activeId) : findField(activeOvId, activeKey);
+    if(toFocus){
+      toFocus.focus({preventScroll:true});
+      if(selStart!=null && typeof toFocus.setSelectionRange === 'function'){
+        try{ toFocus.setSelectionRange(selStart, selEnd); }catch(e){}
+      }
+    }
+  }
+}
+
+function renderPagarModal(){
+  const rows = getSelectedRows();
+  const total = rows.reduce((s,c)=>s+(Number(c.valor)||0),0);
+  const unica = rows.length===1 ? rows[0] : null;
+  return `
+    <div class="modal-overlay" id="pagar-overlay">
+      <div class="modal">
+        <h2>Confirmar pagamento</h2>
+        <p style="font-size:13px;color:var(--ink-soft);margin:-6px 0 14px;">
+          ${rows.length} despesa${rows.length===1?'':'s'} selecionada${rows.length===1?'':'s'} · total ${fmtMoney(total)}
+        </p>
+        <form id="pagar-form">
+          <div class="field"><label>Data de pagamento</label><input type="date" name="dataPagamento" value="${unica && unica.pagamento ? unica.pagamento : todayStr()}" required></div>
+          <div class="field"><label>Observação do pagamento (opcional)</label><textarea name="obsPagamento" rows="2" maxlength="500" placeholder="Ex.: pago no Pix do Nubank">${unica ? escapeHtml(unica.obsPagamento||'') : ''}</textarea>
+            ${rows.length>1 ? `<div class="hint">A data e a observação valem para as ${rows.length} despesas selecionadas.</div>` : ''}
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-outline" id="pagar-cancel">Cancelar</button>
+            <button type="submit" class="btn btn-green">Confirmar pagamento</button>
+          </div>
+        </form>
+      </div>
+    </div>`;
+}
+
+function renderFixasModal(){
+  const mesAtual = todayStr().slice(0,7);
+  const mes = state.fixasMes || mesAtual;
+  const lista = calcularFixas(mes);
+  const pagas = lista.filter(f=>f.doMes && f.doMes.pagamento).length;
+  const aPagar = lista.filter(f=>f.doMes && !f.doMes.pagamento);
+  const pendentesN = lista.filter(f=>f.status==='pendente').length;
+  const limiteFuturo = mesDelta(mesAtual, FIXAS_MESES_A_FRENTE);
+  const idsPlanos = state.planos.map(p=>p.id);
+  lista.forEach(f=>{ if(!idsPlanos.includes(f.plano)) idsPlanos.push(f.plano); });
+  const blocos = idsPlanos.map(id=>({ plano: planoInfo(id), itens: lista.filter(f=>f.plano===id).sort((x,y)=>x.nome.localeCompare(y.nome,'pt-BR')) })).filter(b=>b.itens.length);
+  const valorDe = f => Number(f.doMes ? f.doMes.valor : f.valorUltimo) || 0;
+  return `
+    <div class="modal-overlay" id="fixas-overlay">
+      <div class="modal modal-xl">
+        <h2>Despesas fixas</h2>
+        <p class="resumo-linha" style="margin-top:-10px;">Mostra, mês a mês, quais fixas já foram pagas, quais estão lançadas esperando pagamento e quais ainda nem foram lançadas.</p>
+        <div class="mes-nav">
+          <div class="mes">${nomeMes(mes)}</div>
+          <div class="setas">
+            <button type="button" class="btn btn-outline btn-sm" data-fixas-nav="-1" title="Mês anterior">◀</button>
+            ${mes===mesAtual ? '' : `<button type="button" class="btn btn-outline btn-sm" data-fixas-nav="hoje">Mês atual</button>`}
+            <button type="button" class="btn btn-outline btn-sm" data-fixas-nav="1" title="Próximo mês" ${mes>=limiteFuturo?'disabled':''}>▶</button>
+          </div>
+        </div>
+        ${lista.length ? `<p class="resumo-linha"><b>${pagas}</b> de <b>${lista.length}</b> paga${pagas===1?'':'s'}${aPagar.length ? ' · <b style="color:var(--blue);">' + aPagar.length + ' a pagar (' + fmtMoney(aPagar.reduce((s,f)=>s+(Number(f.doMes.valor)||0),0)) + ')</b>' : ''}${pendentesN ? ' · <b style="color:var(--red);">' + pendentesN + ' não lançada' + (pendentesN===1?'':'s') + '</b>' : ''}${pagas===lista.length ? ' · tudo pago ✓' : ''}</p>` : ''}
+        ${lista.length===0 ? `<p style="font-size:13px;color:var(--ink-soft);line-height:1.5;">Nenhuma despesa fixa neste mês. Ao lançar ou editar uma despesa, marque <b>Despesa fixa (todo mês)</b> — ou selecione despesas na tela principal e clique em <b>Marcar como fixas</b>.</p>` : ''}
+        <div style="max-height:62vh;overflow-y:auto;">
+          ${blocos.map(bl=>{
+            const pg = bl.itens.filter(f=>f.doMes && f.doMes.pagamento);
+            const totPago = pg.reduce((s,f)=>s+valorDe(f),0);
+            const totAPagar = bl.itens.filter(f=>f.doMes && !f.doMes.pagamento).reduce((s,f)=>s+valorDe(f),0);
+            const totPen = bl.itens.filter(f=>f.status==='pendente').reduce((s,f)=>s+valorDe(f),0);
+            return `
+          <div class="fx-plano">
+            <div class="fx-plano-head" style="background:${escapeAttr(bl.plano.color)};">
+              <span>${escapeHtml(bl.plano.label.toUpperCase())}</span>
+              <small>${pg.length} de ${bl.itens.length} paga${pg.length===1?'':'s'}</small>
+            </div>
+            <div class="fx-tablewrap">
+            <table class="fx">
+              <thead><tr><th></th><th>FORNECEDOR</th><th>VENCIMENTO</th><th style="text-align:right;">VALOR</th><th>SITUAÇÃO</th><th></th></tr></thead>
+              <tbody>
+                ${bl.itens.map(f=>{
+                  const dia = String(f.doMes ? f.doMes.vencimento : f.vencEsperado).slice(8,10);
+                  let rotulo = {pendente:'NÃO LANÇADA', ignorada:'IGNORADA'}[f.status], cls = {pendente:'fx-pendente', ignorada:'fx-ignorada'}[f.status];
+                  if(f.doMes){
+                    const sit = getSituacao(f.doMes);
+                    rotulo = sit==='paga' ? 'PAGA' : SITUACAO_LABEL[sit].toUpperCase();
+                    cls = sit==='paga' ? 'fx-lancado' : sit;
+                  }
+                  const k = escapeAttr(f.chave), mAttr = 'data-mes="' + mes + '"';
+                  return `
+                <tr class="${f.doMes && f.doMes.pagamento ? 'fx-paga' : ''}">
+                  <td class="chk">${f.doMes && f.doMes.pagamento ? '☑' : '☐'}</td>
+                  <td class="nome">${escapeHtml(f.nome)}</td>
+                  <td class="venc">DIA ${dia}${f.alerta ? `<small>${textoPrazoFixa(f)}</small>` : ''}</td>
+                  <td class="val">${fmtMoney(valorDe(f))}</td>
+                  <td><span class="badge ${cls}">${rotulo}</span></td>
+                  <td class="acoes-fx">
+                    ${f.doMes && !f.doMes.pagamento ? `<button type="button" class="btn btn-green btn-sm" data-fixa-pagar="${escapeAttr(f.doMes.id)}">Pagar</button>` : ''}
+                    ${f.status==='pendente' ? `<button type="button" class="btn btn-primary btn-sm" data-fixa-lancar="${k}" ${mAttr}>Lançar</button><button type="button" class="btn btn-outline btn-sm" data-fixa-ignorar="${k}" ${mAttr}>Ignorar este mês</button>` : ''}
+                    ${f.status==='ignorada' ? `<button type="button" class="btn btn-outline btn-sm" data-fixa-desfazer="${k}" ${mAttr}>Desfazer</button><button type="button" class="btn btn-primary btn-sm" data-fixa-lancar="${k}" ${mAttr}>Lançar</button>` : ''}
+                    <button type="button" class="icon-btn danger" data-fixa-remover="${k}" title="Tirar das despesas fixas" style="margin-left:4px;">✕</button>
+                  </td>
+                </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+            </div>
+            <div class="fx-plano-foot"><span>Pago: <b>${fmtMoney(totPago)}</b></span><span>A pagar: <b>${fmtMoney(totAPagar)}</b></span>${totPen ? `<span>Não lançado (estimado): <b>${fmtMoney(totPen)}</b></span>` : ''}</div>
+          </div>`;
+          }).join('')}
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="fixas-close">Fechar</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderRelatorioModal(){
+  const mesAtual = todayStr().slice(0,7);
+  const mes = state.relMes || mesAtual;
+  const r = dadosRelatorio(mes);
+  const maior = Math.max(1, ...r.linhas.map(l=>l.total));
+  let delta = '';
+  if(r.anterior>0){
+    const pct = Math.round((r.total - r.anterior) / r.anterior * 100);
+    delta = `${pct>0?'▲':pct<0?'▼':'='} ${Math.abs(pct)}% vs. ${nomeMes(mesDelta(mes,-1)).toLowerCase()}`;
+  }
+  return `
+    <div class="modal-overlay" id="rel-overlay">
+      <div class="modal modal-xl">
+        <h2>Relatório do mês</h2>
+        <div class="mes-nav">
+          <div class="mes">${nomeMes(mes)}</div>
+          <div class="setas">
+            <button type="button" class="btn btn-outline btn-sm" data-rel-nav="-1" title="Mês anterior">◀</button>
+            ${mes===mesAtual ? '' : `<button type="button" class="btn btn-outline btn-sm" data-rel-nav="hoje">Mês atual</button>`}
+            <button type="button" class="btn btn-outline btn-sm" data-rel-nav="1" title="Próximo mês">▶</button>
+          </div>
+        </div>
+        <p class="resumo-linha">Despesas com vencimento neste mês, separadas por plano de contas.</p>
+        <div class="rel-cards">
+          <div class="card"><div class="label">TOTAL DO MÊS</div><div class="value">${fmtMoney(r.total)}</div><div class="delta">${delta || (r.qtd + ' despesa' + (r.qtd===1?'':'s'))}</div></div>
+          <div class="card"><div class="label">PAGO</div><div class="value" style="color:var(--green);">${fmtMoney(r.pago)}</div></div>
+          <div class="card"><div class="label">FALTA PAGAR</div><div class="value" style="color:var(--blue);">${fmtMoney(r.aberto)}</div></div>
+          <div class="card vencidas"><div class="label">VENCIDO</div><div class="value">${fmtMoney(r.vencido)}</div></div>
+        </div>
+        ${r.linhas.length ? `
+        <div class="fx-tablewrap" style="border:1px solid var(--rule);border-radius:8px;">
+        <table class="rel">
+          <thead><tr><th>PLANO DE CONTAS</th><th class="num">QTD</th><th class="num">TOTAL</th><th class="num">PAGO</th><th class="num">FALTA PAGAR</th><th class="num">% DO MÊS</th></tr></thead>
+          <tbody>
+            ${r.linhas.map(l=>`<tr>
+              <td><div class="rel-plano"><i style="background:${escapeAttr(l.plano.color)}"></i>${escapeHtml(l.plano.label)}</div>
+                <div class="barra"><span style="width:${(l.total/maior*100).toFixed(1)}%;background:${escapeAttr(l.plano.color)}"></span></div></td>
+              <td class="num">${l.qtd}</td>
+              <td class="num"><b>${fmtMoney(l.total)}</b></td>
+              <td class="num">${fmtMoney(l.pago)}</td>
+              <td class="num">${fmtMoney(l.aberto)}</td>
+              <td class="num">${r.total ? Math.round(l.total/r.total*100) : 0}%</td>
+            </tr>`).join('')}
+            <tr class="total"><td>TOTAL</td><td class="num">${r.qtd}</td><td class="num">${fmtMoney(r.total)}</td><td class="num">${fmtMoney(r.pago)}</td><td class="num">${fmtMoney(r.aberto)}</td><td class="num">100%</td></tr>
+          </tbody>
+        </table></div>` : `<p style="font-size:13px;color:var(--ink-soft);">Nenhuma despesa com vencimento neste mês.</p>`}
+        ${r.fixasPendentes.length ? `<p style="font-size:12.5px;color:var(--red);margin:12px 0 0;"><b>${r.fixasPendentes.length} despesa${r.fixasPendentes.length===1?'':'s'} fixa${r.fixasPendentes.length===1?'':'s'} ainda não lançada${r.fixasPendentes.length===1?'':'s'}</b> neste mês: ${r.fixasPendentes.map(f=>escapeHtml(f.nome)).join(', ')} — o total acima ainda não as inclui.</p>` : ''}
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="rel-close">Fechar</button>
+          <button type="button" class="btn btn-ghost" id="rel-xls" ${r.qtd?'':'disabled'}>Baixar Excel</button>
+          <button type="button" class="btn btn-primary" id="rel-pdf" ${r.qtd?'':'disabled'}>Baixar PDF</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderPlanosModal(){
+  return `
+    <div class="modal-overlay" id="planos-overlay">
+      <div class="modal">
+        <h2>Planos de contas</h2>
+        <p style="font-size:12.5px;color:var(--ink-soft);margin:-8px 0 14px;">Renomeie, mude a cor ou exclua. As despesas já lançadas acompanham o novo nome.</p>
+        <div class="planos-list">
+          ${state.planos.map(p=>`
+            <div class="plano-row">
+              <input type="color" class="plano-color-input" data-plano-id="${escapeAttr(p.id)}" value="${escapeAttr(p.color)}">
+              <input type="text" class="plano-label-input" data-plano-id="${escapeAttr(p.id)}" value="${escapeAttr(p.label)}">
+              <button type="button" class="icon-btn danger" data-plano-del="${escapeAttr(p.id)}" title="Excluir">🗑</button>
+            </div>`).join('')}
+          ${state.planos.length===0 ? `<p style="font-size:13px;color:var(--ink-soft);">Nenhum plano cadastrado ainda.</p>` : ''}
+        </div>
+        <div class="plano-add-row">
+          <input type="color" id="novo-plano-color" value="#4A6670">
+          <input type="text" id="novo-plano-label" placeholder="Nome do novo plano de contas">
+          <button type="button" class="btn btn-primary" id="btn-add-plano">+ Adicionar</button>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="planos-close">Fechar</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+// Fornecedores já lançados viram sugestões na hora de digitar (com o plano usado da última vez).
+function fornecedoresSugeridos(){
+  const mapa = new Map();
+  state.contas.slice()
+    .sort((a,b)=>String(b.vencimento||'').localeCompare(String(a.vencimento||'')))
+    .forEach(c=>{
+      const nome = String(c.fornecedor||'').trim();
+      const chave = normalizeStr(nome);
+      if(chave && !mapa.has(chave)) mapa.set(chave, { nome, plano: c.plano });
+    });
+  return Array.from(mapa.values()).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+}
+
+function renderModal(){
+  const editing = state.editId ? state.contas.find(c=>c.id===state.editId) : null;
+  const tipo = editing ? (editing.tipo || 'conta-a-pagar') : state.modalTipo;
+  const pre = (!editing && state.prefill) ? state.prefill : null;
+  const fixaMarcada = editing ? !!editing.fixa : !!pre;
+  const planoSel = editing ? editing.plano : (pre ? pre.plano : '');
+  return `
+    <div class="modal-overlay" id="modal-overlay">
+      <div class="modal">
+        <h2>${editing ? 'Editar despesa' : 'Nova despesa'}</h2>
+        ${!editing ? `
+        <div class="tipo-toggle">
+          <button type="button" data-tipo="conta-a-pagar" class="${tipo==='conta-a-pagar'?'active':''}">Conta a pagar</button>
+          <button type="button" data-tipo="avulso" class="${tipo==='avulso'?'active':''}">Já paguei (avulso)</button>
+        </div>` : ''}
+        <form id="conta-form">
+          <div class="field"><label>Fornecedor / descrição</label><input type="text" name="fornecedor" list="fornecedores-list" autocomplete="off" value="${editing ? escapeAttr(editing.fornecedor) : (pre ? escapeAttr(pre.fornecedor) : '')}" required>
+            <datalist id="fornecedores-list">${fornecedoresSugeridos().map(f=>`<option value="${escapeAttr(f.nome)}"></option>`).join('')}</datalist></div>
+          <div class="field"><label>Valor (R$)</label><input type="number" step="0.01" min="0.01" inputmode="decimal" name="valor" value="${editing ? editing.valor : (pre ? pre.valor : '')}" required></div>
+          <div class="field"><label>Plano de contas</label>
+            <select name="plano">${state.planos.map(p=>`<option value="${escapeAttr(p.id)}" ${planoSel===p.id?'selected':''}>${escapeHtml(p.label)}</option>`).join('')}</select>
+          </div>
+          <div class="field"><label>${tipo==='avulso' && !editing ? 'Data do pagamento' : 'Vencimento'}</label><input type="date" name="vencimento" value="${editing ? editing.vencimento : (pre ? pre.vencimento : (tipo==='avulso' ? todayStr() : ''))}" required></div>
+          ${editing && editing.pagamento ? `
+          <div class="field"><label>Data de pagamento</label><input type="date" name="pagamento" value="${editing.pagamento}">
+            <div class="hint">Apague a data para a despesa voltar a ficar em aberto.</div></div>
+          <div class="field"><label>Observação do pagamento (opcional)</label><textarea name="obsPagamento" rows="2" maxlength="500">${escapeHtml(editing.obsPagamento||'')}</textarea></div>` : ''}
+          ${tipo==='avulso' && !editing ? `
+          <div class="field"><label>Observação do pagamento (opcional)</label><textarea name="obsPagamento" rows="2" maxlength="500" placeholder="Ex.: pago no cartão"></textarea></div>` : ''}
+          <div class="field"><label class="check"><input type="checkbox" id="desp-fixa" name="fixa" value="1" ${fixaMarcada?'checked':''}><span>📌 Despesa fixa (todo mês)</span></label>
+            <div class="hint">Despesas fixas aparecem em "Despesas fixas" e o app avisa quando ainda não foram lançadas perto do vencimento.</div></div>
+          <div class="field"><label>Comentário (opcional)</label><textarea name="comentario" rows="2" maxlength="500" placeholder="Observação sobre esta despesa">${editing ? escapeHtml(editing.comentario||'') : ''}</textarea></div>
+          <div class="field">
+            <label>Anexo (boleto, nota fiscal…)</label>
+            ${editing && editing.anexo ? `<div style="margin-bottom:6px;font-size:12.5px;"><a href="${escapeAttr(editing.anexo)}" target="_blank" rel="noopener">📎 Ver anexo atual</a> — escolha outro arquivo abaixo pra substituir</div>` : ''}
+            <input type="file" name="anexo" accept=".pdf,image/*">
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-outline" id="modal-cancel">Cancelar</button>
+            <button type="submit" class="btn btn-primary">${editing ? 'Salvar' : 'Lançar'}</button>
+          </div>
+        </form>
+      </div>
+    </div>`;
+}
+
+function fecharModais(){
+  state.modalOpen=false; state.editId=null; state.prefill=null;
+  state.pagarModalOpen=false; state.planosModalOpen=false;
+  state.fixasModalOpen=false; state.fixasMes='';
+  state.relModalOpen=false; state.relMes='';
+}
+
+function bindEvents(){
+  const app = $('#app');
+  const on = (sel, ev, fn) => { const el = app.querySelector(sel); if(el) el.addEventListener(ev, fn); };
+  const onAll = (sel, ev, fn) => app.querySelectorAll(sel).forEach(el=>el.addEventListener(ev, e=>fn(el, e)));
+
+  on('#btn-fixas', 'click', ()=>{ state.fixasModalOpen = true; state.fixasMes = ''; state.exportOpen = false; render(); });
+  on('#btn-rel', 'click', ()=>{ state.relModalOpen = true; state.relMes = ''; state.exportOpen = false; render(); });
+  on('#btn-planos', 'click', ()=>{ state.planosModalOpen = true; state.exportOpen = false; render(); });
+  on('#btn-nova', 'click', ()=>{ state.prefill = null; state.modalOpen = true; state.modalTipo = 'conta-a-pagar'; state.editId = null; state.exportOpen = false; render(); });
+
+  onAll('[data-fixa-lancar]', 'click', b=>lancarFixa(b.dataset.fixaLancar, b.dataset.mes));
+  onAll('[data-fixa-ignorar]', 'click', b=>ignorarFixaNoMes(b.dataset.fixaIgnorar, b.dataset.mes));
+  onAll('[data-fixa-desfazer]', 'click', b=>desfazerIgnorarFixa(b.dataset.fixaDesfazer, b.dataset.mes));
+  onAll('[data-fixa-remover]', 'click', b=>removerDasFixas(b.dataset.fixaRemover));
+  onAll('[data-fixa-pagar]', 'click', b=>{
+    state.selected = new Set([b.dataset.fixaPagar]);
+    fecharModais(); state.pagarModalOpen = true; render();
+  });
+
+  // fechar qualquer janela clicando fora dela
+  app.querySelectorAll('.modal-overlay').forEach(ov=>{
+    ov.addEventListener('mousedown', e=>{ ov.dataset.down = e.target===ov ? '1' : ''; });
+    ov.addEventListener('click', e=>{ if(e.target===ov && ov.dataset.down==='1'){ fecharModais(); render(); } });
+  });
+  ['#fixas-close','#rel-close','#planos-close','#pagar-cancel','#modal-cancel'].forEach(sel=>on(sel, 'click', ()=>{ fecharModais(); render(); }));
+
+  const navMes = (atualKey, dir, limite) => {
+    const atual = todayStr().slice(0,7);
+    const base = state[atualKey] || atual;
+    const novo = dir==='hoje' ? atual : mesDelta(base, Number(dir));
+    if(limite && novo > limite) return;
+    state[atualKey] = novo===atual ? '' : novo;
+    render();
+  };
+  onAll('[data-fixas-nav]', 'click', b=>navMes('fixasMes', b.dataset.fixasNav, mesDelta(todayStr().slice(0,7), FIXAS_MESES_A_FRENTE)));
+  onAll('[data-rel-nav]', 'click', b=>navMes('relMes', b.dataset.relNav));
+  on('#rel-pdf', 'click', ()=>exportRelatorioPdf(dadosRelatorio(state.relMes || todayStr().slice(0,7))));
+  on('#rel-xls', 'click', ()=>exportRelatorioXls(dadosRelatorio(state.relMes || todayStr().slice(0,7))));
+
+  on('#btn-fixar', 'click', ()=>{
+    const rows = getSelectedRows();
+    if(!rows.length) return;
+    const marcar = !rows.every(c=>c.fixa);
+    const ids = new Set(rows.map(c=>c.id));
+    const changed = [];
+    state.contas = state.contas.map(c=>{
+      if(!ids.has(c.id)) return c;
+      const u = {...c, fixa: marcar}; changed.push(u); return u;
+    });
+    state.selected.clear();
+    enviar({ contas: changed });
+  });
+
+  onAll('[data-view-anexo]', 'click', b=>{
+    const c = state.contas.find(x=>x.id===b.dataset.viewAnexo);
+    if(c && c.anexo) window.open(c.anexo, '_blank', 'noopener');
+  });
+  onAll('[data-edit]', 'click', b=>{ state.editId = b.dataset.edit; state.modalOpen = true; render(); });
+  onAll('[data-del]', 'click', b=>{
+    const c = state.contas.find(x=>x.id===b.dataset.del);
+    if(!c || !confirm('Excluir a despesa "' + c.fornecedor + '" de ' + fmtMoney(c.valor) + '?')) return;
+    state.contas = state.contas.filter(x=>x.id!==c.id);
+    state.selected.delete(c.id);
+    enviar({ deletedIds:[c.id] });
+  });
+
+  on('#f-plano', 'change', e=>{ state.filterPlano = e.target.value; render(); });
+  on('#f-busca', 'input', e=>{ state.filterBusca = e.target.value; render(); });
+  on('#f-datefield', 'change', e=>{ state.filterDateField = e.target.value; render(); });
+  on('#f-mes', 'change', e=>{ state.filterMes = e.target.value; render(); });
+  on('#f-de', 'change', e=>{ state.filterDe = e.target.value; render(); });
+  on('#f-ate', 'change', e=>{ state.filterAte = e.target.value; render(); });
+  on('#f-clear', 'click', ()=>{
+    state.filterPlano='todos'; state.filterBusca=''; state.filterMes=''; state.filterDe=''; state.filterAte=''; state.filterDateField='vencimento';
+    state.filterSituacao = new Set(['em-aberto','vencida','paga','vence-hoje']);
+    render();
+  });
+  onAll('.status-chips input[type=checkbox]', 'change', cb=>{
+    if(cb.checked) state.filterSituacao.add(cb.dataset.sit); else state.filterSituacao.delete(cb.dataset.sit);
+    render();
+  });
+  on('#desmarcar-tudo', 'click', ()=>{ state.filterSituacao = new Set(); render(); });
+
+  on('#check-all', 'change', e=>{
+    const filtered = getFiltered();
+    if(e.target.checked) filtered.forEach(c=>state.selected.add(c.id));
+    else filtered.forEach(c=>state.selected.delete(c.id));
+    render();
+  });
+  onAll('.row-check', 'change', cb=>{
+    if(cb.checked) state.selected.add(cb.dataset.id); else state.selected.delete(cb.dataset.id);
+    render();
+  });
+
+  on('#btn-pagar', 'click', ()=>{ if(state.selected.size){ state.pagarModalOpen = true; render(); } });
+  on('#pagar-form', 'submit', e=>{
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const dataPagamento = fd.get('dataPagamento');
+    if(!dataPagamento) return;
+    const obsPagamento = String(fd.get('obsPagamento')||'').trim();
+    const changed = [];
+    state.contas = state.contas.map(c=>{
+      if(!state.selected.has(c.id)) return c;
+      const u = {...c, pagamento: dataPagamento, obsPagamento};
+      changed.push(u); return u;
+    });
+    state.selected.clear();
+    state.pagarModalOpen = false;
+    enviar({ contas: changed });
+  });
+
+  on('#btn-import', 'click', ()=>app.querySelector('#import-file').click());
+  on('#import-file', 'change', e=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ev=>importFromCsvText(ev.target.result);
+    reader.readAsText(file, 'UTF-8');
+  });
+
+  on('#btn-export', 'click', e=>{ e.stopPropagation(); state.exportOpen = !state.exportOpen; render(); });
+  const menu = app.querySelector('#export-menu');
+  if(menu){
+    menu.addEventListener('click', e=>e.stopPropagation());
+    menu.querySelectorAll('[data-exp]').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const a = btn.dataset.exp;
+        if(a==='pdf-geral') exportPdf(getFiltered(), 'Despesas');
+        if(a==='pdf-sel') exportPdf(getSelectedRows(), 'Despesas selecionadas');
+        if(a==='xls-geral') exportXls(getFiltered(), 'minhas-despesas.xlsx');
+        if(a==='xls-sel') exportXls(getSelectedRows(), 'despesas-selecionadas.xlsx');
+        if(a==='csv-geral') exportCsv(getFiltered(), 'minhas-despesas.csv');
+        state.exportOpen = false;
+        render();
+      });
+    });
+    document.addEventListener('click', ()=>{ if(state.exportOpen){ state.exportOpen = false; render(); } }, {once:true});
+  }
+
+  on('#retry', 'click', ()=>{
+    if(ultimoPayloadFalho){ const p = ultimoPayloadFalho; ultimoPayloadFalho = null; enviar(p); }
+    else { state.loading = !state.contas.length; render(); loadData(); }
+  });
+
+  // planos de contas
+  onAll('.plano-label-input', 'change', input=>{
+    const plano = state.planos.find(p=>p.id===input.dataset.planoId);
+    const novo = input.value.trim();
+    if(!plano) return;
+    if(!novo){ input.value = plano.label; return; }
+    if(plano.label===novo) return;
+    plano.label = novo;
+    enviar({ planos:[plano] });
+  });
+  onAll('.plano-color-input', 'change', input=>{
+    const plano = state.planos.find(p=>p.id===input.dataset.planoId);
+    if(!plano) return;
+    plano.color = input.value;
+    enviar({ planos:[plano] });
+  });
+  onAll('[data-plano-del]', 'click', btn=>{
+    const id = btn.dataset.planoDel;
+    const emUso = state.contas.filter(c=>c.plano===id).length;
+    if(emUso>0){
+      alert(`Esse plano tem ${emUso} despesa(s) vinculada(s). Mude o plano dessas despesas (ou exclua-as) antes de remover este plano de contas.`);
+      return;
+    }
+    if(!confirm('Excluir este plano de contas?')) return;
+    state.planos = state.planos.filter(p=>p.id!==id);
+    if(state.filterPlano===id) state.filterPlano = 'todos';
+    enviar({ deletedPlanoIds:[id] });
+  });
+  const addPlano = ()=>{
+    const labelInput = app.querySelector('#novo-plano-label');
+    const label = labelInput.value.trim();
+    if(!label){ labelInput.focus(); return; }
+    if(state.planos.some(p=>normalizeStr(p.label)===normalizeStr(label))){ alert('Já existe um plano com esse nome.'); return; }
+    const novo = { id: genId(), label, color: app.querySelector('#novo-plano-color').value };
+    state.planos.push(novo);
+    labelInput.value = '';
+    enviar({ planos:[novo] });
+  };
+  on('#btn-add-plano', 'click', addPlano);
+  on('#novo-plano-label', 'keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); addPlano(); } });
+
+  // formulário da despesa
+  onAll('.tipo-toggle button', 'click', btn=>{ state.modalTipo = btn.dataset.tipo; render(); });
+  const campoFornecedor = app.querySelector('#conta-form [name="fornecedor"]');
+  const campoPlano = app.querySelector('#conta-form [name="plano"]');
+  if(campoFornecedor && campoPlano){
+    // fornecedor conhecido: sugere o plano usado da última vez (só em despesa nova, se o plano não foi escolhido na mão)
+    campoPlano.addEventListener('change', ()=>{ campoPlano.dataset.manual = '1'; });
+    campoFornecedor.addEventListener('input', ()=>{
+      if(state.editId || campoPlano.dataset.manual==='1') return;
+      const conhecido = fornecedoresSugeridos().find(f=>normalizeStr(f.nome)===normalizeStr(campoFornecedor.value));
+      if(conhecido && Array.from(campoPlano.options).some(o=>o.value===conhecido.plano)) campoPlano.value = conhecido.plano;
+    });
+  }
+  on('#conta-form', 'submit', async e=>{
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const valor = parseFloat(fd.get('valor'));
+    if(!valor || valor<=0) return;
+    if(!state.planos.length){ alert('Cadastre pelo menos um plano de contas antes de lançar.'); return; }
+
+    const anexoFile = fd.get('anexo');
+    let anexo = null;
+    if(anexoFile && anexoFile.size>0){
+      if(anexoFile.size > 8*1024*1024){ alert('O arquivo é muito grande (máximo 8 MB). Escolha um arquivo menor.'); return; }
+      anexo = { anexoBase64: await fileToBase64(anexoFile), anexoNome: anexoFile.name, anexoMimeType: anexoFile.type };
+    }
+    const base = {
+      fornecedor: String(fd.get('fornecedor')||'').trim(),
+      valor, plano: fd.get('plano'),
+      vencimento: fd.get('vencimento'),
+      comentario: String(fd.get('comentario')||'').trim(),
+      fixa: fd.has('fixa'),
+    };
+    let item;
+    if(state.editId){
+      const atual = state.contas.find(c=>c.id===state.editId);
+      if(!atual){ fecharModais(); render(); return; }
+      item = {...atual, ...base};
+      if(fd.has('pagamento')) item.pagamento = fd.get('pagamento') || '';
+      if(fd.has('obsPagamento')) item.obsPagamento = String(fd.get('obsPagamento')||'').trim();
+      if(!item.pagamento) item.obsPagamento = '';
+      state.contas = state.contas.map(c=>c.id===item.id ? item : c);
+    } else {
+      const avulso = state.modalTipo==='avulso';
+      item = {
+        id: genId(), tipo: state.modalTipo, ...base,
+        pagamento: avulso ? base.vencimento : '',
+        obsPagamento: avulso ? String(fd.get('obsPagamento')||'').trim() : '',
+        anexo: '',
+      };
+      state.contas.unshift(item);
+    }
+    fecharModais();
+    // o arquivo em base64 só vai pra planilha; na tela fica só o link que voltar dela
+    enviar({ contas:[anexo ? Object.assign({}, item, anexo) : item] });
+  });
+}
+
+function fileToBase64(file){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = ()=> resolve(String(reader.result).split(',')[1] || '');
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+// --- Exportação -------------------------------------------------------------
+function baixar(blob, nome){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
+
+function exportCsv(rows, filename){
+  const header = ['Fornecedor','Valor','Plano de contas','Vencimento','Pagamento','Situacao','Fixa','Comentario','Observacao do pagamento','Anexo'];
+  const limpo = txt => String(txt==null?'':txt).replace(/;/g,',').replace(/\s*[\r\n]+\s*/g,' ');
+  const lines = [header.join(';')];
+  rows.forEach(c=>{
+    lines.push([
+      limpo(c.fornecedor), Number(c.valor||0).toFixed(2).replace('.',','),
+      limpo(planoInfo(c.plano).label), fmtDate(c.vencimento), c.pagamento ? fmtDate(c.pagamento) : '',
+      SITUACAO_LABEL[getSituacao(c)], c.fixa ? 'Sim' : '', limpo(c.comentario), limpo(c.obsPagamento), c.anexo || ''
+    ].join(';'));
+  });
+  baixar(new Blob(['\uFEFF' + lines.join('\n')], {type:'text/csv;charset=utf-8;'}), filename);
+}
+
+function linhaXls(c){
+  return {
+    'Fornecedor': c.fornecedor,
+    'Plano de contas': planoInfo(c.plano).label,
+    'Valor': Number(c.valor)||0,
+    'Vencimento': fmtDate(c.vencimento),
+    'Pagamento': c.pagamento ? fmtDate(c.pagamento) : '',
+    'Situação': SITUACAO_LABEL[getSituacao(c)],
+    'Fixa': c.fixa ? 'Sim' : '',
+    'Comentário': c.comentario || '',
+    'Observação do pagamento': c.obsPagamento || '',
+    'Anexo': c.anexo || ''
+  };
+}
+function exportXls(rows, filename){
+  const data = rows.map(linhaXls);
+  data.push({'Fornecedor':'TOTAL', 'Valor': rows.reduce((s,c)=>s+(Number(c.valor)||0),0)});
+  const ws = XLSX.utils.json_to_sheet(data);
+  ws['!cols'] = [{wch:32},{wch:20},{wch:12},{wch:12},{wch:12},{wch:12},{wch:6},{wch:40},{wch:40},{wch:30}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Despesas');
+  XLSX.writeFile(wb, filename);
+}
+
+// cabeçalho comum dos PDFs
+function cabecalhoPdf(doc, sobretitulo, titulo){
+  const W = doc.internal.pageSize.getWidth(), M = 14;
+  doc.setFillColor(232,240,235); doc.rect(0, 0, W, 38, 'F');
+  doc.setFillColor(150,190,170); doc.rect(0, 38, W, 0.8, 'F');
+  doc.setTextColor(100,120,110); doc.setFont('helvetica','bold'); doc.setFontSize(8.5);
+  doc.text(sobretitulo.toUpperCase(), M, 11);
+  doc.setTextColor(23,51,43);
+  let tam = 22; doc.setFontSize(tam);
+  while(doc.getTextWidth(titulo) > W - 2*M && tam > 12){ tam -= 1; doc.setFontSize(tam); }
+  doc.text(titulo, M, 25);
+  doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(100,120,110);
+  doc.text('Gerado em ' + fmtDate(todayStr()), M, 33);
+}
+function rodapePdf(doc){
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 14;
+  const n = doc.getNumberOfPages();
+  for(let i=1;i<=n;i++){
+    doc.setPage(i); doc.setFontSize(8); doc.setTextColor(140,150,145);
+    doc.text('Minhas Despesas', M, H - 8);
+    doc.text('Página ' + i + ' de ' + n, W - M, H - 8, { align:'right' });
+  }
+}
+const corRgb = hex => { const h = String(hex||'#777777').replace('#',''); return [0,2,4].map(i=>parseInt(h.substr(i,2),16)||0); };
+const tabelaEstilo = {
+  // títulos e totais das colunas de número alinhados à direita, como os valores
+  didParseCell: d=>{
+    if(d.section==='body') return;
+    const h = d.table.head[0] && d.table.head[0].cells[d.column.index];
+    if(h && /^(Valor|Qtd|Total|Pago|Falta pagar|% do mês)$/.test(String(h.raw))) d.cell.styles.halign = 'right';
+  },
+  styles:{ fontSize:8.5, cellPadding:2.6, textColor:[26,43,37], lineColor:[220,227,221], lineWidth:0.1 },
+  headStyles:{ fillColor:[226,236,230], textColor:[23,51,43], fontStyle:'bold' },
+  alternateRowStyles:{ fillColor:[248,250,248] },
+};
+const corpoDespesa = c => [
+  c.fornecedor + (c.comentario ? '\nObs.: ' + c.comentario : '') + (c.obsPagamento ? '\nObs. pagamento: ' + c.obsPagamento : ''),
+  planoInfo(c.plano).label, fmtMoney(c.valor), fmtDate(c.vencimento), c.pagamento ? fmtDate(c.pagamento) : '-', SITUACAO_LABEL[getSituacao(c)]
+];
+
+function exportPdf(rows, title){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const W = doc.internal.pageSize.getWidth(), M = 14;
+  const planos = [...new Set(rows.map(c=>c.plano))].map(id=>planoInfo(id).label);
+  cabecalhoPdf(doc, title, planos.length===1 ? planos[0] : 'Todos os planos de contas');
+  const total = rows.reduce((s,c)=>s+(Number(c.valor)||0),0);
+  doc.setTextColor(26,43,37); doc.setFontSize(10);
+  doc.text(rows.length + ' despesa' + (rows.length===1?'':'s'), M, 49);
+  doc.setFont('helvetica','bold'); doc.setFontSize(12);
+  doc.text('Total: ' + fmtMoney(total), W - M, 49, { align:'right' });
+  doc.autoTable(Object.assign({
+    startY: 54, margin:{ left:M, right:M, bottom:18 },
+    head: [['Fornecedor','Plano de contas','Valor','Vencimento','Pagamento','Situação']],
+    body: rows.map(corpoDespesa),
+    columnStyles:{ 2:{ cellWidth:28, halign:'right', fontStyle:'bold' }, 3:{ cellWidth:23 }, 4:{ cellWidth:23 }, 5:{ cellWidth:22 } },
+  }, tabelaEstilo));
+  rodapePdf(doc);
+  doc.save(title==='Despesas selecionadas' ? 'despesas-selecionadas.pdf' : 'minhas-despesas.pdf');
+}
+
+function exportRelatorioPdf(r){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const W = doc.internal.pageSize.getWidth(), M = 14;
+  cabecalhoPdf(doc, 'Relatório mensal de despesas', nomeMes(r.mes).charAt(0) + nomeMes(r.mes).slice(1).toLowerCase());
+
+  // quatro números do mês
+  const caixas = [['Total do mês', r.total, [23,51,43]], ['Pago', r.pago, [47,143,91]], ['Falta pagar', r.aberto, [47,111,235]], ['Vencido', r.vencido, [193,58,58]]];
+  const larg = (W - 2*M - 9) / 4;
+  caixas.forEach((cx, i)=>{
+    const x = M + i*(larg+3);
+    doc.setDrawColor(220,227,221); doc.setFillColor(255,255,255); doc.roundedRect(x, 45, larg, 18, 2, 2, 'FD');
+    doc.setFont('helvetica','bold'); doc.setFontSize(7.5); doc.setTextColor(100,120,110);
+    doc.text(cx[0].toUpperCase(), x+3, 50.5);
+    doc.setFontSize(11.5); doc.setTextColor(...cx[2]);
+    doc.text(fmtMoney(cx[1]), x+3, 58.5);
+  });
+
+  doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(26,43,37);
+  doc.text('Por plano de contas', M, 73);
+  doc.autoTable(Object.assign({
+    startY: 76, margin:{ left:M, right:M, bottom:18 },
+    head: [['Plano de contas','Qtd','Total','Pago','Falta pagar','% do mês']],
+    body: r.linhas.map(l=>[l.plano.label, l.qtd, fmtMoney(l.total), fmtMoney(l.pago), fmtMoney(l.aberto), (r.total ? Math.round(l.total/r.total*100) : 0) + '%']),
+    foot: [['TOTAL', r.qtd, fmtMoney(r.total), fmtMoney(r.pago), fmtMoney(r.aberto), '100%']],
+    footStyles:{ fillColor:[226,236,230], textColor:[23,51,43], fontStyle:'bold' },
+    columnStyles:{ 1:{halign:'right', cellWidth:14}, 2:{halign:'right', fontStyle:'bold'}, 3:{halign:'right'}, 4:{halign:'right'}, 5:{halign:'right', cellWidth:20} },
+    didDrawCell: d=>{
+      if(d.section==='body' && d.column.index===0){
+        const l = r.linhas[d.row.index];
+        doc.setFillColor(...corRgb(l.plano.color));
+        doc.rect(d.cell.x, d.cell.y, 1.6, d.cell.height, 'F');
+      }
+    },
+  }, tabelaEstilo));
+
+  let y = doc.lastAutoTable.finalY + 10;
+  if(r.fixasPendentes.length){
+    doc.setFont('helvetica','bold'); doc.setFontSize(9.5); doc.setTextColor(193,58,58);
+    const txt = 'Despesas fixas ainda não lançadas neste mês: ' + r.fixasPendentes.map(f=>f.nome + ' (~' + fmtMoney(f.valorUltimo) + ')').join(', ');
+    const linhas = doc.splitTextToSize(txt, W - 2*M);
+    doc.text(linhas, M, y);
+    y += linhas.length * 4.5 + 6;
+  }
+
+  doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(26,43,37);
+  doc.text('Despesas do mês', M, y);
+  const ordenadas = r.contas.slice().sort((a,b)=> planoInfo(a.plano).label.localeCompare(planoInfo(b.plano).label,'pt-BR') || String(a.vencimento).localeCompare(String(b.vencimento)));
+  doc.autoTable(Object.assign({
+    startY: y + 3, margin:{ left:M, right:M, bottom:18 },
+    head: [['Fornecedor','Plano de contas','Valor','Vencimento','Pagamento','Situação']],
+    body: ordenadas.map(corpoDespesa),
+    columnStyles:{ 2:{ cellWidth:28, halign:'right', fontStyle:'bold' }, 3:{ cellWidth:23 }, 4:{ cellWidth:23 }, 5:{ cellWidth:22 } },
+  }, tabelaEstilo));
+  rodapePdf(doc);
+  doc.save('relatorio-' + r.mes + '.pdf');
+}
+
+function exportRelatorioXls(r){
+  const resumo = r.linhas.map(l=>({ 'Plano de contas': l.plano.label, 'Qtd': l.qtd, 'Total': l.total, 'Pago': l.pago, 'Falta pagar': l.aberto, 'Vencido': l.vencido }));
+  resumo.push({ 'Plano de contas':'TOTAL', 'Qtd': r.qtd, 'Total': r.total, 'Pago': r.pago, 'Falta pagar': r.aberto, 'Vencido': r.vencido });
+  const wb = XLSX.utils.book_new();
+  const ws1 = XLSX.utils.json_to_sheet(resumo);
+  ws1['!cols'] = [{wch:24},{wch:6},{wch:14},{wch:14},{wch:14},{wch:14}];
+  XLSX.utils.book_append_sheet(wb, ws1, 'Resumo');
+  const ws2 = XLSX.utils.json_to_sheet(r.contas.map(linhaXls));
+  ws2['!cols'] = [{wch:32},{wch:20},{wch:12},{wch:12},{wch:12},{wch:12},{wch:6},{wch:40},{wch:40},{wch:30}];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Despesas');
+  XLSX.writeFile(wb, 'relatorio-' + r.mes + '.xlsx');
+}
+
+// --- Importação de CSV ------------------------------------------------------
+function normalizeStr(str){
+  return String(str||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
+}
+function parseValorBR(str){
+  if(!str) return null;
+  const n = String(str).replace(/[^\d,.-]/g,'').replace(/\./g,'').replace(',', '.');
+  const v = parseFloat(n);
+  return isNaN(v) ? null : v;
+}
+function parseDateBR(str){
+  if(!str || !String(str).trim()) return null;
+  const s = String(str).trim();
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const parts = s.split('/');
+  if(parts.length!==3) return null;
+  const [d,m,y] = parts;
+  return `${y.length===2?'20'+y:y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;
+}
+function planoDoTexto(str){
+  const n = normalizeStr(str);
+  const primeiro = state.planos[0] ? state.planos[0].id : '';
+  if(!n) return primeiro;
+  const exato = state.planos.find(p=>normalizeStr(p.label)===n);
+  if(exato) return exato.id;
+  const parcial = state.planos.find(p=>n.includes(normalizeStr(p.label)) || normalizeStr(p.label).includes(n));
+  return parcial ? parcial.id : primeiro;
+}
+function parseCsvText(text){
+  const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\n/).filter(l=>l.trim().length>0);
+  if(lines.length<2) return [];
+  const header = lines[0].split(';').map(h=>h.trim());
+  return lines.slice(1).map(line=>{
+    const cells = line.split(';');
+    const row = {};
+    header.forEach((h,i)=>{ row[normalizeStr(h)] = (cells[i]||'').trim(); });
+    return row;
+  });
+}
+// Aceita o CSV exportado por este app (colunas Fornecedor;Valor;Plano de contas;Vencimento;Pagamento...).
+function importFromCsvText(text){
+  const vistos = new Map();
+  parseCsvText(text).forEach(r=>{
+    vistos.set(normalizeStr(r['fornecedor']) + '|' + parseDateBR(r['vencimento']), r);
+  });
+  let added=0, updated=0, skipped=0;
+  const changed = [];
+  vistos.forEach(r=>{
+    const fornecedor = (r['fornecedor']||'').trim();
+    const vencimento = parseDateBR(r['vencimento']);
+    const valor = parseValorBR(r['valor']);
+    const pagamento = parseDateBR(r['pagamento']) || '';
+    if(!fornecedor || !vencimento || valor==null){ skipped++; return; }
+    const match = state.contas.find(c=>normalizeStr(c.fornecedor)===normalizeStr(fornecedor) && c.vencimento===vencimento);
+    if(match){
+      if((pagamento && match.pagamento!==pagamento) || match.valor!==valor){
+        const u = {...match, valor, pagamento: pagamento || match.pagamento};
+        state.contas = state.contas.map(c=>c.id===u.id ? u : c);
+        changed.push(u); updated++;
+      } else skipped++;
+      return;
+    }
+    const novo = {
+      id: genId(), fornecedor, valor, tipo:'conta-a-pagar',
+      plano: planoDoTexto(r['plano de contas'] || r['controle'] || ''),
+      vencimento, pagamento,
+      comentario: (r['comentario']||'').trim(),
+      obsPagamento: pagamento ? (r['observacao do pagamento']||'').trim() : '',
+      fixa: /^(sim|s|x|1|true)$/i.test(r['fixa']||''),
+      anexo: '',
+    };
+    state.contas.unshift(novo);
+    changed.push(novo); added++;
+  });
+  if(changed.length) enviar({ contas: changed }); else render();
+  alert(`Importação concluída:\n${added} despesa(s) adicionada(s)\n${updated} atualizada(s)\n${skipped} sem mudanças ou ignorada(s)`);
+}
+
+function escapeHtml(str){ const d=document.createElement('div'); d.textContent = str==null ? '' : String(str); return d.innerHTML; }
+function escapeAttr(str){ return String(str==null?'':str).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+render();
+if(configurado()) loadData();
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
+}
+</script>
+</body>
+</html>
