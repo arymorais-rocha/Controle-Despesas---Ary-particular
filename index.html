@@ -122,6 +122,9 @@ td.acoes-td{white-space:nowrap;}
 .field input,.field select,.field textarea{width:100%;padding:9px 10px;border:1px solid var(--rule);border-radius:5px;font-size:13.5px;font-family:'Inter',sans-serif;}
 .field textarea{resize:vertical;min-height:62px;line-height:1.4;}
 .field .hint{font-size:11.5px;color:var(--ink-soft);margin-top:5px;line-height:1.4;}
+.parc-row{display:flex;gap:10px;}
+.parc-row .field{flex:1;}
+.parc-preview{font-size:12px;color:var(--ink-soft);margin:-4px 0 12px;line-height:1.45;background:#F5F7F5;border-radius:5px;padding:7px 10px;}
 .field .check{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--rule);border-radius:20px;font-size:13px;font-weight:500;cursor:pointer;}
 .field .check input{width:16px;height:16px;margin:0;accent-color:var(--blue);}
 .field .check:has(input:checked){border-color:var(--blue);background:#EEF3FD;}
@@ -911,6 +914,13 @@ function renderModal(){
             <select name="plano">${state.planos.map(p=>`<option value="${escapeAttr(p.id)}" ${planoSel===p.id?'selected':''}>${escapeHtml(p.label)}</option>`).join('')}</select>
           </div>
           <div class="field"><label>${tipo==='avulso' && !editing ? 'Data do pagamento' : 'Vencimento'}</label><input type="date" name="vencimento" value="${editing ? editing.vencimento : (pre ? pre.vencimento : (tipo==='avulso' ? todayStr() : ''))}" required></div>
+          ${!editing && tipo==='conta-a-pagar' ? `
+          <div class="parc-row">
+            <div class="field"><label>Parcelas</label><input type="number" name="parcelas" id="desp-parcelas" min="1" max="120" step="1" inputmode="numeric" value="1"></div>
+            <div class="field"><label>O valor informado é</label>
+              <select name="valorTipo" id="desp-valortipo"><option value="parcela">De cada parcela</option><option value="total">O total da compra</option></select></div>
+          </div>
+          <div class="parc-preview" id="parc-preview" hidden></div>` : ''}
           ${editing && editing.pagamento ? `
           <div class="field"><label>Data de pagamento</label><input type="date" name="pagamento" value="${editing.pagamento}">
             <div class="hint">Apague a data para a despesa voltar a ficar em aberto.</div></div>
@@ -1140,6 +1150,25 @@ function bindEvents(){
       if(conhecido && Array.from(campoPlano.options).some(o=>o.value===conhecido.plano)) campoPlano.value = conhecido.plano;
     });
   }
+  // prévia das parcelas: mostra quanto fica cada uma e até quando vai
+  const atualizarPrevia = ()=>{
+    const box = app.querySelector('#parc-preview');
+    const form = app.querySelector('#conta-form');
+    if(!box || !form) return;
+    const n = Math.floor(Number(form.parcelas.value)) || 1;
+    const valor = parseFloat(form.valor.value);
+    const venc = form.vencimento.value;
+    if(n<2 || !valor || !venc){ box.hidden = true; return; }
+    const ps = calcularParcelas(valor, n, form.valorTipo.value, venc);
+    box.hidden = false;
+    box.innerHTML = `<b>${n}x de ${fmtMoney(ps[0].valor)}</b>${ps[n-1].valor!==ps[0].valor ? ` (última de ${fmtMoney(ps[n-1].valor)})` : ''} · total ${fmtMoney(ps.reduce((s,p)=>s+p.valor,0))}<br>De ${fmtDate(ps[0].vencimento)} até ${fmtDate(ps[n-1].vencimento)}, uma por mês. Cada parcela vira uma despesa, com "(1/${n})", "(2/${n})"… no nome.`;
+  };
+  ['#desp-parcelas','#desp-valortipo','#conta-form [name="valor"]','#conta-form [name="vencimento"]'].forEach(sel=>{
+    const el = app.querySelector(sel);
+    if(el){ el.addEventListener('input', atualizarPrevia); el.addEventListener('change', atualizarPrevia); }
+  });
+  atualizarPrevia();
+
   on('#conta-form', 'submit', async e=>{
     e.preventDefault();
     const fd = new FormData(e.target);
@@ -1169,6 +1198,20 @@ function bindEvents(){
       if(fd.has('obsPagamento')) item.obsPagamento = String(fd.get('obsPagamento')||'').trim();
       if(!item.pagamento) item.obsPagamento = '';
       state.contas = state.contas.map(c=>c.id===item.id ? item : c);
+    } else if(state.modalTipo==='conta-a-pagar' && (Math.floor(Number(fd.get('parcelas'))) || 1) > 1){
+      const n = Math.min(120, Math.floor(Number(fd.get('parcelas'))));
+      const grupo = genId();
+      const itens = calcularParcelas(valor, n, fd.get('valorTipo'), base.vencimento).map((p, i)=>({
+        id: grupo + '-p' + (i+1), tipo: 'conta-a-pagar', ...base,
+        fornecedor: base.fornecedor + ' (' + (i+1) + '/' + n + ')',
+        valor: p.valor, vencimento: p.vencimento, fixa: false, // parcelas têm fim; não entram nas fixas
+        pagamento: '', obsPagamento: '', anexo: '',
+      }));
+      state.contas.unshift(...itens);
+      fecharModais();
+      // o anexo (ex.: nota da compra) vai só na 1ª parcela, pra não duplicar o arquivo no Drive
+      enviar({ contas: itens.map((it, i)=> (i===0 && anexo) ? Object.assign({}, it, anexo) : it) });
+      return;
     } else {
       const avulso = state.modalTipo==='avulso';
       item = {
@@ -1182,6 +1225,23 @@ function bindEvents(){
     fecharModais();
     // o arquivo em base64 só vai pra planilha; na tela fica só o link que voltar dela
     enviar({ contas:[anexo ? Object.assign({}, item, anexo) : item] });
+  });
+}
+
+// Divide em parcelas mensais, no mesmo dia do 1º vencimento (dia 31 vira o último dia nos meses mais curtos).
+// Com valor total, os centavos que sobram da divisão ficam na última parcela.
+function calcularParcelas(valor, n, valorTipo, primeiroVenc){
+  const centavos = Math.round(valor * 100);
+  const total = valorTipo==='total' ? centavos : centavos * n;
+  const cada = Math.floor(total / n);
+  const [a, m, d] = primeiroVenc.split('-').map(Number);
+  return Array.from({length:n}, (_, i)=>{
+    const ultimoDia = new Date(a, m - 1 + i + 1, 0).getDate();
+    const dt = new Date(a, m - 1 + i, Math.min(d, ultimoDia));
+    return {
+      valor: (i===n-1 ? total - cada*(n-1) : cada) / 100,
+      vencimento: dt.getFullYear() + '-' + String(dt.getMonth()+1).padStart(2,'0') + '-' + String(dt.getDate()).padStart(2,'0'),
+    };
   });
 }
 
