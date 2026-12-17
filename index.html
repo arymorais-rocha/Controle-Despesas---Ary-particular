@@ -103,6 +103,14 @@ td.acoes-td{white-space:nowrap;}
 .icon-btn{width:28px;height:28px;border-radius:5px;border:1px solid var(--rule);background:#fff;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink-soft);}
 .icon-btn:hover:not(:disabled){color:var(--ink);border-color:var(--ink-soft);}
 .icon-btn.danger:hover{color:var(--red);border-color:var(--red);}
+.anexo-btn{position:relative;}
+.anexo-btn sup{position:absolute;top:-6px;right:-6px;background:var(--blue);color:#fff;font-size:9.5px;font-weight:700;border-radius:9px;min-width:16px;height:16px;line-height:16px;text-align:center;padding:0 3px;}
+.anexos-lista{display:flex;flex-direction:column;gap:6px;margin-bottom:8px;}
+.anexo-link,.anexo-item a{color:var(--blue);font-size:13.5px;word-break:break-all;}
+.anexo-link{padding:9px 12px;border:1px solid var(--rule);border-radius:6px;text-decoration:none;}
+.anexo-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;border:1px solid var(--rule);border-radius:6px;font-size:13px;}
+.anexo-rm{display:inline-flex !important;align-items:center;gap:5px;font-size:12px;color:var(--ink-soft);margin:0 !important;white-space:nowrap;cursor:pointer;}
+.anexo-rm input{width:auto !important;}
 .icon-btn:disabled{opacity:.35;cursor:not-allowed;}
 .empty-row td{text-align:center;padding:50px 20px;color:var(--ink-soft);}
 .empty-row b{display:block;font-family:'Zilla Slab',serif;font-size:16px;color:var(--ink);margin-bottom:6px;font-weight:600;}
@@ -333,6 +341,7 @@ let state = {
   fixasMes: '',
   relModalOpen: false,
   cmOpen: false,
+  anexosVer: null,
   cmMes: '',
   voltarCM: false,
   relMes: '',
@@ -374,7 +383,9 @@ let fila = Promise.resolve();
 let pendentes = 0;
 let ultimoPayloadFalho = null;
 
+let versaoBackend = null;
 function aplicarDados(d){
+  if(d && d.versao!=null) versaoBackend = Number(d.versao);
   if(Array.isArray(d.contas)) state.contas = d.contas;
   if(Array.isArray(d.planos)) state.planos = d.planos;
   if(Array.isArray(d.fixasIgnoradas)) state.fixasIgnoradas = d.fixasIgnoradas;
@@ -769,7 +780,7 @@ function render(){
           <div class="m-rodape">
           <div class="m-datas">Vence ${fmtDate(c.vencimento)}${c.pagamento ? `<br>Pago ${fmtDate(c.pagamento)}` : ''}</div>
           <div class="m-acoes">
-            <button class="icon-btn" data-view-anexo="${escapeAttr(c.id)}" title="${c.anexo?'Ver anexo':'Sem anexo'}" ${c.anexo?'':'disabled'}>📎</button>
+            <button class="icon-btn anexo-btn" data-view-anexo="${escapeAttr(c.id)}" title="${listaAnexos(c).length ? 'Ver anexos' : 'Sem anexo'}" ${listaAnexos(c).length?'':'disabled'}>📎${listaAnexos(c).length>1 ? `<sup>${listaAnexos(c).length}</sup>` : ''}</button>
             <button class="icon-btn" data-edit="${escapeAttr(c.id)}" title="Editar">✎</button>
             <button class="icon-btn danger" data-del="${escapeAttr(c.id)}" title="Excluir">🗑</button>
           </div>
@@ -806,7 +817,7 @@ function render(){
                 <td class="date-cell">${fmtDate(c.pagamento)}${c.pagamento && c.obsPagamento ? `<div class="obs-pag-line" title="${escapeAttr(c.obsPagamento)}">📝 ${escapeHtml(c.obsPagamento)}</div>` : ''}</td>
                 <td><span class="badge ${sit}">${SITUACAO_LABEL[sit].toUpperCase()}</span></td>
                 <td class="acoes-td"><div class="acoes">
-                  <button class="icon-btn" data-view-anexo="${escapeAttr(c.id)}" title="${c.anexo?'Ver anexo':'Sem anexo'}" ${c.anexo?'':'disabled'}>📎</button>
+                  <button class="icon-btn anexo-btn" data-view-anexo="${escapeAttr(c.id)}" title="${listaAnexos(c).length ? 'Ver anexos' : 'Sem anexo'}" ${listaAnexos(c).length?'':'disabled'}>📎${listaAnexos(c).length>1 ? `<sup>${listaAnexos(c).length}</sup>` : ''}</button>
                   <button class="icon-btn" data-edit="${escapeAttr(c.id)}" title="Editar">✎</button>
                   <button class="icon-btn danger" data-del="${escapeAttr(c.id)}" title="Excluir">🗑</button>
                 </div></td>
@@ -820,6 +831,7 @@ function render(){
     <div class="footer-note">
       <span>${all.length} despesa${all.length===1?'':'s'} no total · ${filtered.length} exibida${filtered.length===1?'':'s'} com os filtros atuais${!filtroDeDataAtivo() && parc.ocultas.size ? ` · ${parc.ocultas.size} parcela${parc.ocultas.size===1?'':'s'} futura${parc.ocultas.size===1?'':'s'} oculta${parc.ocultas.size===1?'':'s'} (filtre por mês para ver)` : ''}</span>
     </div>
+    ${versaoBackend!==null && versaoBackend<2 ? `<div class="erro">Falta atualizar o Code.gs no Apps Script (versão 2) — até lá, os anexos novos não são gravados.</div>` : ''}
     ${state.error ? `<div class="erro">${state.error} <span id="retry">Tentar novamente</span></div>` : ''}
 
     ${state.modalOpen ? renderModal() : ''}
@@ -828,6 +840,7 @@ function render(){
     ${state.fixasModalOpen ? renderFixasModal() : ''}
     ${state.relModalOpen ? renderRelatorioModal() : ''}
     ${state.cmOpen ? renderContasMesModal() : ''}
+    ${state.anexosVer ? renderAnexosModal() : ''}
   `;
 
   restoreDrafts(drafts);
@@ -862,6 +875,8 @@ function renderPagarModal(){
           <div class="field"><label>Observação do pagamento (opcional)</label><textarea name="obsPagamento" rows="2" maxlength="500" placeholder="Ex.: pago no Pix do Nubank">${unica ? escapeHtml(unica.obsPagamento||'') : ''}</textarea>
             ${rows.length>1 ? `<div class="hint">A data e a observação valem para as ${rows.length} despesas selecionadas.</div>` : ''}
           </div>
+          ${unica ? `<div class="field"><label>Comprovante / boleto (opcional)</label><input type="file" name="comprovante" accept=".pdf,image/*" multiple>
+            <div class="hint">Pode escolher mais de um arquivo. ${listaAnexos(unica).length ? 'Eles se somam aos ' + listaAnexos(unica).length + ' anexo(s) que a despesa já tem.' : ''}</div></div>` : ''}
           <div class="modal-actions">
             <button type="button" class="btn btn-outline" id="pagar-cancel">Cancelar</button>
             <button type="submit" class="btn btn-green">Confirmar pagamento</button>
@@ -1080,6 +1095,22 @@ function renderContasMesModal(){
     </div>`;
 }
 
+function renderAnexosModal(){
+  const c = state.contas.find(x=>x.id===state.anexosVer);
+  if(!c) return '';
+  return `
+    <div class="modal-overlay" id="anexos-overlay">
+      <div class="modal">
+        <h2>Anexos</h2>
+        <p style="font-size:13px;color:var(--ink-soft);margin:-8px 0 12px;">${escapeHtml(c.fornecedor)} · ${fmtMoney(c.valor)}</p>
+        <div class="anexos-lista">
+          ${listaAnexos(c).map(a=>`<a class="anexo-link" href="${escapeAttr(a.url)}" target="_blank" rel="noopener">📎 ${escapeHtml(a.nome)}</a>`).join('')}
+        </div>
+        <div class="modal-actions"><button type="button" class="btn btn-outline" id="anexos-close">Fechar</button></div>
+      </div>
+    </div>`;
+}
+
 function renderPlanosModal(){
   return `
     <div class="modal-overlay" id="planos-overlay">
@@ -1160,9 +1191,12 @@ function renderModal(){
             <div class="hint">Despesas fixas aparecem em "Despesas fixas" e o app avisa quando ainda não foram lançadas perto do vencimento.</div></div>
           <div class="field"><label>Comentário (opcional)</label><textarea name="comentario" rows="2" maxlength="500" placeholder="Observação sobre esta despesa">${editing ? escapeHtml(editing.comentario||'') : ''}</textarea></div>
           <div class="field">
-            <label>Anexo (boleto, nota fiscal…)</label>
-            ${editing && editing.anexo ? `<div style="margin-bottom:6px;font-size:12.5px;"><a href="${escapeAttr(editing.anexo)}" target="_blank" rel="noopener">📎 Ver anexo atual</a> — escolha outro arquivo abaixo pra substituir</div>` : ''}
-            <input type="file" name="anexo" accept=".pdf,image/*">
+            <label>Anexos (boleto, nota fiscal, comprovante…)</label>
+            ${editing && listaAnexos(editing).length ? `<div class="anexos-lista">${listaAnexos(editing).map((a,i)=>`
+              <div class="anexo-item"><a href="${escapeAttr(a.url)}" target="_blank" rel="noopener">📎 ${escapeHtml(a.nome)}</a>
+                <label class="anexo-rm"><input type="checkbox" id="rm-anexo-${i}" name="removerAnexo" value="${escapeAttr(a.linha)}"> tirar</label></div>`).join('')}</div>` : ''}
+            <input type="file" name="anexo" accept=".pdf,image/*" multiple>
+            <div class="hint">Dá pra escolher vários arquivos de uma vez (ex.: o boleto e o comprovante).${editing && listaAnexos(editing).length ? ' Os novos se somam aos que já estão aqui.' : ''}</div>
           </div>
           <div class="modal-actions">
             <button type="button" class="btn btn-outline" id="modal-cancel">Cancelar</button>
@@ -1179,7 +1213,7 @@ function fecharModais(){
   const mesCM = state.cmMes;
   state.cmOpen=false; state.cmMes=''; state.voltarCM=false;
   if(voltar){ state.cmOpen = true; state.cmMes = mesCM; }
-  state.modalOpen=false; state.editId=null; state.prefill=null;
+  state.modalOpen=false; state.editId=null; state.prefill=null; state.anexosVer=null;
   state.pagarModalOpen=false; state.planosModalOpen=false;
   state.fixasModalOpen=false; state.fixasMes='';
   state.relModalOpen=false; state.relMes='';
@@ -1228,7 +1262,7 @@ function bindEvents(){
     ov.addEventListener('mousedown', e=>{ ov.dataset.down = e.target===ov ? '1' : ''; });
     ov.addEventListener('click', e=>{ if(e.target===ov && ov.dataset.down==='1'){ fecharModais(); render(); } });
   });
-  ['#fixas-close','#rel-close','#planos-close','#pagar-cancel','#modal-cancel'].forEach(sel=>on(sel, 'click', ()=>{ fecharModais(); render(); }));
+  ['#fixas-close','#rel-close','#planos-close','#pagar-cancel','#modal-cancel','#anexos-close'].forEach(sel=>on(sel, 'click', ()=>{ fecharModais(); render(); }));
 
   const navMes = (atualKey, dir, limite) => {
     const atual = todayStr().slice(0,7);
@@ -1259,7 +1293,9 @@ function bindEvents(){
 
   onAll('[data-view-anexo]', 'click', b=>{
     const c = state.contas.find(x=>x.id===b.dataset.viewAnexo);
-    if(c && c.anexo) window.open(c.anexo, '_blank', 'noopener');
+    const lista = listaAnexos(c);
+    if(lista.length===1) window.open(lista[0].url, '_blank', 'noopener');
+    else if(lista.length>1){ state.anexosVer = c.id; render(); }
   });
   onAll('[data-edit]', 'click', b=>{ state.editId = b.dataset.edit; state.modalOpen = true; render(); });
   onAll('[data-del]', 'click', b=>{
@@ -1306,9 +1342,11 @@ function bindEvents(){
   });
 
   on('#btn-pagar', 'click', ()=>{ if(state.selected.size){ state.pagarModalOpen = true; render(); } });
-  on('#pagar-form', 'submit', e=>{
+  on('#pagar-form', 'submit', async e=>{
     e.preventDefault();
     const fd = new FormData(e.target);
+    const comprovantes = await lerArquivos(fd.getAll('comprovante'));
+    if(!comprovantes) return;
     const dataPagamento = fd.get('dataPagamento');
     if(!dataPagamento) return;
     const obsPagamento = String(fd.get('obsPagamento')||'').trim();
@@ -1321,7 +1359,7 @@ function bindEvents(){
     state.selected.clear();
     if(state.voltarCM){ state.cmOpen = true; state.voltarCM = false; }
     state.pagarModalOpen = false;
-    enviar({ contas: changed });
+    enviar({ contas: changed.map(u=> comprovantes.length ? Object.assign({}, u, { anexos: comprovantes }) : u) });
   });
 
   on('#btn-import', 'click', ()=>app.querySelector('#import-file').click());
@@ -1437,12 +1475,10 @@ function bindEvents(){
     if(!valor || valor<=0) return;
     if(!state.planos.length){ alert('Cadastre pelo menos um plano de contas antes de lançar.'); return; }
 
-    const anexoFile = fd.get('anexo');
-    let anexo = null;
-    if(anexoFile && anexoFile.size>0){
-      if(anexoFile.size > 8*1024*1024){ alert('O arquivo é muito grande (máximo 8 MB). Escolha um arquivo menor.'); return; }
-      anexo = { anexoBase64: await fileToBase64(anexoFile), anexoNome: anexoFile.name, anexoMimeType: anexoFile.type };
-    }
+    const novos = await lerArquivos(fd.getAll('anexo'));
+    if(!novos) return;
+    // os arquivos novos vão só no envio pra planilha; na tela fica o link que voltar dela
+    const anexo = novos.length ? { anexos: novos } : null;
     const base = {
       fornecedor: String(fd.get('fornecedor')||'').trim(),
       valor, plano: fd.get('plano'),
@@ -1457,6 +1493,8 @@ function bindEvents(){
       item = {...atual, ...base};
       if(fd.has('pagamento')) item.pagamento = fd.get('pagamento') || '';
       if(fd.has('obsPagamento')) item.obsPagamento = String(fd.get('obsPagamento')||'').trim();
+      const tirar = new Set(fd.getAll('removerAnexo'));
+      if(tirar.size) item.anexo = listaAnexos(atual).filter(a=>!tirar.has(a.linha)).map(a=>a.linha).join('\n');
       if(!item.pagamento) item.obsPagamento = '';
       state.contas = state.contas.map(c=>c.id===item.id ? item : c);
     } else if(state.modalTipo==='conta-a-pagar' && (Math.floor(Number(fd.get('parcelas'))) || 1) > 1){
@@ -1506,6 +1544,25 @@ function calcularParcelas(valor, n, valorTipo, primeiroVenc){
   });
 }
 
+// Anexos: a célula "anexo" da planilha guarda um anexo por linha, no formato
+// "nome do arquivo | link do Drive" (linhas antigas só com o link também valem).
+function listaAnexos(c){
+  return String((c && c.anexo) || '').split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map((linha, i)=>{
+    const m = linha.match(/https?:\/\/\S+/);
+    if(!m) return null;
+    const nome = linha.replace(m[0], '').replace(/\|\s*$/, '').trim();
+    return { linha, url: m[0], nome: nome || ('Anexo ' + (i+1)) };
+  }).filter(Boolean);
+}
+const MAX_ANEXO = 8*1024*1024;
+// Lê os arquivos escolhidos num campo de arquivo; devolve null se algum passar do limite.
+async function lerArquivos(files){
+  const lista = Array.from(files||[]).filter(f=>f && f.size>0);
+  const grande = lista.find(f=>f.size > MAX_ANEXO);
+  if(grande){ alert('O arquivo "' + grande.name + '" é muito grande (máximo 8 MB). Escolha um arquivo menor.'); return null; }
+  return Promise.all(lista.map(async f=>({ base64: await fileToBase64(f), nome: f.name, mime: f.type || 'application/octet-stream' })));
+}
+
 function fileToBase64(file){
   return new Promise((resolve, reject)=>{
     const reader = new FileReader();
@@ -1532,7 +1589,7 @@ function exportCsv(rows, filename){
     lines.push([
       limpo(c.fornecedor), Number(c.valor||0).toFixed(2).replace('.',','),
       limpo(planoInfo(c.plano).label), fmtDate(c.vencimento), c.pagamento ? fmtDate(c.pagamento) : '',
-      SITUACAO_LABEL[getSituacao(c)], c.fixa ? 'Sim' : '', limpo(c.comentario), limpo(c.obsPagamento), c.anexo || ''
+      SITUACAO_LABEL[getSituacao(c)], c.fixa ? 'Sim' : '', limpo(c.comentario), limpo(c.obsPagamento), listaAnexos(c).map(a=>a.url).join(' ')
     ].join(';'));
   });
   baixar(new Blob(['\uFEFF' + lines.join('\n')], {type:'text/csv;charset=utf-8;'}), filename);
@@ -1549,7 +1606,7 @@ function linhaXls(c){
     'Fixa': c.fixa ? 'Sim' : '',
     'Comentário': c.comentario || '',
     'Observação do pagamento': c.obsPagamento || '',
-    'Anexo': c.anexo || ''
+    'Anexo': listaAnexos(c).map(a=>a.url).join(' ')
   };
 }
 function exportXls(rows, filename){
